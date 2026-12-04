@@ -19,7 +19,7 @@ description: >
 - `midclt call <method>` read calls work unprivileged; `cloudsync.update <id>
   {partial dict}` is safe (won't clobber encryption_password/salt).
 
-## B2 backup -- 5 per-LEAF snapshot tasks (replaced the old single task id=3, deleted)
+## B2 backup -- 8 per-LEAF snapshot tasks (replaced the old single task id=3, deleted)
 
 | id | dataset | B2 folder prefix | schedule | excludes |
 |----|---------|------------------|----------|----------|
@@ -28,6 +28,16 @@ description: >
 | 6 | media/tvshows | /cc810698/ | Sun 00:10 | - |
 | 7 | pve/backups | /3731bd6c/ | Sun 00:15 | - |
 | 8 | pve/shared | /9a8d3175/ | Sun 00:20 | /images/** |
+| 9 | media/youtube | /9f986564/ | Sun 23:25 | - |
+| 10 | media/photos | /507c4bdb/ | Sun 23:35 | - |
+| 11 | documents | /3c3979dd/ | Sun 23:40 | - |
+
+(Tasks 9-11 leaf prefixes live in each task's attributes; the ids
+4-8 schedule shape holds. 10 = immich originals (USER-21),
+11 = paperless originals + intake (USER-23), added 2026-12-04
+same encryption envelope. Verify current prefixes with
+`midclt call cloudsync.query` -- this table is a restore aid,
+not authority.)
 
 - All: PUSH, SYNC, encryption=True + filename_encryption=True (same pw/salt as
   the old task), follow_symlinks=False, fast_list, chunk 96, transfers 8,

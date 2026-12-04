@@ -27,8 +27,12 @@ set -gx DOCKER_HOST unix://$XDG_RUNTIME_DIR/podman/podman.sock
 # on every startup for each provider with a stored credential; that
 # endpoint currently hangs server-side and pi only aborts it after 15s,
 # making every launch freeze ~15s (e.g. `pi --help` takes 15.7s vs 0.9s).
-# PI_OFFLINE only gates catalog/version-check/telemetry fetches, NOT model
-# inference, so the agent is fully functional offline. Force a one-off
+# PI_OFFLINE gates catalog/version-check/telemetry fetches, NOT model
+# inference, so the agent is fully functional offline. It ALSO gates
+# package installs (pi 1.7 reports "Skipped package updates (offline
+# mode)") -- install a new pi package ONCE with:
+#   env -u PI_OFFLINE pi update --extensions
+# after which it loads from disk on every offline start. Force a one-off
 # refresh (e.g. after pi.dev is fixed) with:
 #   env -u PI_OFFLINE pi --list-models
 set -gx PI_OFFLINE 1
