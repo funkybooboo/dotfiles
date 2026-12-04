@@ -21,7 +21,8 @@
 # Standalone test: run twice; the second run must be a silent no-op.
 # Drift test: modify the file, re-run; it must restore the pinned content.
 
-source "$(dirname "$0")/_common.sh"
+# shellcheck source=_common.sh
+[[ -n "${_COMMON_LOADED:-}" ]] || source "$(dirname "${BASH_SOURCE[0]}")/_common.sh"
 
 LW_PREFIX="/opt/librewolf"
 POLICIES="${LW_PREFIX}/distribution/policies.json"
