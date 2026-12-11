@@ -25,7 +25,7 @@ rebuilds them, refreshes running Podman container images.
 
 ## Migrations
 
-159 migrations grouped by concern. `ls migrations/` for the full list.
+165 migrations grouped by concern. `ls migrations/` for the full list.
 
 | Range | Concern |
 |-------|---------|
@@ -38,6 +38,7 @@ rebuilds them, refreshes running Podman container images.
 | `000600` | Runtime roll-forward: pacman system upgrade (the roll-forward policy home -- install_pacman only installs-missing, so the full package upgrade lives here), mise runtimes, nix profile + nix itself (upgrade-nix), pi, tldr |
 | `000601` | Browser media codecs (gst-libav -- Firefox-family browsers reach H.264 + AAC decode through the system GStreamer set, which is incomplete without it; found via the jellyfin web console's VideoCodecNotSupported + manifestIncompatibleCodecsError trail. LibreWolf upstream builds ship without the patented codec decoders regardless -- media playback belongs to a codec-capable browser) |
 | `000603` | LibreWolf policies.json with ensure-semantics: the operator's curated posture (AI controls blocked, telemetry dead, HTTPS-only) was UNTRACKED and 000307's roll helper destroys the whole /opt/librewolf tree on every update -- this migration pins the content by sha256 and rewrites on drift, self-healing after rolls (runs after 000307 lexicographically in the same pass) |
+| `000604` | Mason venv self-heal: nvim's pip-based Mason packages (debugpy, clang-format, sqlfluff, sqlfmt, yamllint) live in venvs built from whatever `python3` resolves to (mise's python/latest on this fleet); when mise upgrades/prunes that version every venv dies and DAP exits 1 (observed 2026-12-10, mise pruned 3.14.7). Every run compares each venv's pyvenv.cfg major.minor against the interpreter it actually runs; on mismatch it clears the package dirs + dangling bin/ symlinks and reinstalls via headless `:MasonInstall` that WAITS for every install to close (quitting nvim mid-install aborts it, and mason v2 re-attempts all missing ensure_installed packages at every startup -- a killed install just becomes the next session's churn) |
 | `000602` | Retired software: minecraft launcher + weasis + android-udev/adbusers removed idempotently (operator demand audit 2026-11-27; data preserved -- minecraft worlds, flatpak app data; install migrations deleted from the tree, recoverable in git) |
 
 `sudo` is a preflight prerequisite (not installed by a migration).
