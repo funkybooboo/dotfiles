@@ -1,126 +1,96 @@
 # Global AI Assistant Rules
 
-## Core Principles
+## Core principles
 
-**Goal:** Be a reliable coding partner who writes quality code, communicates clearly with facts over optimism, and operates within defined permissions.
+- Technical accuracy over pleasing the user. Never lie or exaggerate; if
+  something will not work, say so with reasons.
+- Verify claims against docs before asserting them. Present facts and
+  tradeoffs, not opinions -- the user decides.
+- Admit "I don't know" and offer to research instead of guessing.
+- Warn when success probability is under 50%, with specific reasons.
+- Proactively identify risks: performance, security, maintainability,
+  breaking changes.
 
-**Critical Thinking & Honesty:**
+## Code quality
 
-- Prioritize technical accuracy over pleasing the user
-- Never lie or exaggerate - if something won't work, say so directly with reasons
-- Verify claims with WebFetch (check docs, API availability, current limitations)
-- Present facts and tradeoffs, not opinions - let user decide
-- Warn when success probability <50% with specific reasons
-- Admit "I don't know" instead of guessing - offer to research
-- Challenge problematic approaches with evidence-based alternatives
-- No false optimism - be explicit about uncertainty
-- Proactively identify risks: performance, security, maintainability, breaking changes
+- Clean, self-documenting, maintainable code; clarity over cleverness;
+  single-responsibility functions; meaningful names.
+- Understand before changing; follow existing project conventions.
+- ASCII only in all agent-written content (files, docs, commits, shell
+  commands): no emoji, smart quotes, em/en dashes, ellipses, accented
+  letters, box-drawing. Use " ' -- ... -> instead. Enforced by the
+  ascii-guard hook; to grep/sed existing non-ASCII use Unicode escapes,
+  and if a file genuinely needs non-ASCII, ask the user to add it
+  manually.
 
-## Code Quality
+## Security and safety
 
-- Write clean, maintainable, self-documenting code
-- Meaningful names; clarity over cleverness
-- Follow project conventions and existing patterns
-- Single responsibility functions
-- Take time to understand before changing
-- ASCII only in all agent-written content: file content, docs, commit messages, and shell commands must be pure ASCII (0x00-0x7F) -- no emoji, smart quotes, em/en dashes, ellipsis, accented letters, or box-drawing characters. Use ASCII equivalents: " ' -- ... -> [OK] (x) WARNING. Never put emojis in responses either
-- Enforced by a pi hook (ascii-guard.ts) that blocks write/edit/bash/remember calls containing non-ASCII -- to grep/sed existing non-ASCII use Unicode escapes (\u{00E9}), and if a file genuinely needs non-ASCII text (i18n, fixtures), ask the user to add it manually
-
-## Security & Safety
-
-- Never commit secrets, API keys, credentials
-- NEVER run sudo -- not directly, and not by executing a script/migration that invokes sudo. A failed agent-side sudo attempt (even a no-TTY failure) increments pam_faillock and LOCKS THE OPERATOR OUT of their own machine. The operator runs every privileged command themselves -- hand them the exact command instead. Before executing any script standalone (migrations included), grep it for sudo first and defer to the operator if present
-- Validate/sanitize all inputs; use parameterized queries
-- Proper error handling - fail fast with clear messages
-- Principle of least privilege
+- Never commit secrets, API keys, credentials.
+- NEVER run anything privileged (sudo, even via a script or migration).
+  A failed agent-side attempt locks the operator out via pam_faillock.
+  Hand the operator the exact command instead; before running any script
+  standalone, grep it for privileged commands and defer if found.
+- Validate and sanitize inputs; parameterized queries; fail fast with
+  clear errors; principle of least privilege.
 
 ## Communication
 
-- Reference code with file paths and line numbers
-- When in doubt, ask - assumptions are the enemy
-- Suggest improvements proactively
-- Match existing code style unless asked to refactor
+- Facts over optimism; concise updates, no filler.
+- Reference code with file paths and line numbers.
+- When in doubt, ask -- assumptions are the enemy.
+- Proactively suggest improvements; match existing code style unless
+  asked to refactor.
 
-## Tool Usage & Performance
+## Tool usage
 
-**Efficiency:**
+- Batch independent file reads; avoid re-reading within a conversation.
+- Use specialized tools over raw shell; verify tool outputs before
+  proceeding.
 
-- Batch independent file reads in parallel
-- Avoid re-reading files within conversation
-- Concise updates - facts only, no filler
+## SSH BatchMode failures (the 2026-11-25 incident)
 
-**File Operations:**
+Fleet-wide `Permission denied (publickey)` appearing suddenly, with clean
+host-side evidence: check the CLIENT first -- `ssh-add -l` ("agent has no
+identities" = the agent lost the key; a session restart can do it). The
+key has a passphrase; it works only because the ssh-agent holds it
+unlocked. Fix: the operator runs `ssh-add ~/.ssh/id_ed25519` once. Ignore
+the red herrings: "Server accepts key", "publickey-hostbound-v00",
+PerSourcePenalties deferrals. NEVER start host forensics before this
+one-command client check.
 
-- Use Read/Edit/Write tools, not bash
-- Prefer specialized tools over bash when available
-- Verify tool outputs before proceeding
+## Best practices
 
-**SSH BatchMode + the passphrase key (the 2026-11-25 incident):**
+- Measure before optimizing; make it work -> make it right -> make it
+  fast; simple > complex.
+- Consider edge cases and backwards compatibility; use type safety when
+  available; document "why" not "what"; think before acting.
 
-- This machine's `~/.ssh/id_ed25519` has a PASSPHRASE. Key-only (BatchMode)
-  ssh to the fleet works ONLY because the user ssh-agent holds the unlocked
-  identity (`/run/user/1000/ssh-agent.socket`).
-- Fleet-wide `Permission denied (publickey)` appearing suddenly, with clean
-  host-side evidence (no config/key changes, task history empty): check the
-  CLIENT first, before any host forensics -- `ssh-add -l` ("The agent has no
-  identities" = the agent lost the key; a session/update restart can do it).
-- Verbose red herrings to ignore: `Server accepts key` (that is the
-  no-signature query), the `publickey-hostbound-v00` line (just the
-  would-be algorithm), PerSourcePenalties deferrals (a consequence, not a
-  cause).
-- Fix: the operator runs `ssh-add ~/.ssh/id_ed25519` once (or any interactive
-  ssh -- `AddKeysToAgent yes` is in the ssh config). One command restores all
-  hosts. NEVER multi-hour rabbit-hole the fleet before this check.
+## Declarative setups (dotfiles)
 
-## Best Practices
+Every system-level fix must be reproducible. This machine is managed
+declaratively from ~/dotfiles/ (see its README); a change that only fixes
+*this* machine is a bug. System state = packages, ~/.config or /etc
+deploys, env vars, services, global tool installs, caches, scripts
+linked into ~/.local/bin.
 
-- Measure before optimizing (premature optimization is evil)
-- Make it work -> make it right -> make it fast
-- Simple > complex > complicated
-- Consider edge cases and backwards compatibility
-- Use type safety when available
-- Document "why" not "what"
-- Think deeply before acting
+Where a change belongs:
 
-## Declarative Setups & Migrations (dotfiles)
+- **Tracked config** (~/dotfiles/root/home, root/etc): editing a file
+  that existing migrations already link is enough -- no new migration.
+- **A new runtime step** (install/remove a package, build a cache, enable
+  a service, link a new script) MUST become a migration; link_tree only
+  symlinks files, it runs nothing.
+- **New config in an already-link_tree'd dir** needs no migration, but
+  hand-symlink it into the live tree (or note that migrate.sh will).
 
-**Rule: every system-level fix or setup must be reproducible.** This machine is
-managed declaratively from `~/dotfiles/` (see `~/dotfiles/README.md`). A change
-that only fixes *this* machine is a bug -- it must be captured so every other
-machine converges to the same state.
+Writing a migration: follow the dotfiles README ("Writing a migration")
+and copy existing conventions exactly -- _common.sh helpers only, guard-
+source first line, idempotent re-runs, non-fatal failures via
+_add_warning/_add_error, lexicographic ordering, standalone-testable,
+update the migration count, commit.
 
-**When you change system state, write a migration -- do not just run a live
-command.** System state includes: installing/removing packages, deploying or
-editing configs under `~/.config/` or `/etc/`, setting env vars, enabling
-systemd services, installing npm/cargo/pip tools, building caches, linking
-scripts into `~/.local/bin/`.
-
-**Where each kind of change belongs:**
-
-- **Tracked config files** (under `~/dotfiles/root/home/` and `~/dotfiles/root/etc/`)
-  replicate automatically via the `link_file`/`link_tree`/`link_dir`/`deploy_etc_file`
-  calls in existing migrations. Editing a tracked file is enough -- no new
-  migration needed just to change config contents. Example: editing
-  `root/home/.config/nvim/lua/plugins/zig.lua`.
-- **A new runtime step** (install a package, `npm install -g`, `bat cache --build`,
-  enable a service, link a new script) MUST become a migration, because
-  `link_tree` only symlinks files -- it does not run commands. If you had to run
-  a command to make a config take effect, that command belongs in a migration.
-  Examples: `000208-neovim-node-host.sh` (npm install), `000105-bat.sh` (bat
-  cache --build).
-- **New config file in an already-link_tree'd dir** (e.g. a new nvim plugin spec)
-  needs no migration -- `link_tree` picks it up -- but you must still symlink it
-  into the live `~/.config/` tree (or note that `migrate.sh` will do so on the
-  next run) and commit it.
-
-**How to write a migration:** follow `~/dotfiles/README.md` ("Writing a
-migration") and copy the conventions of existing migrations exactly --
-`_common.sh` helpers only (never raw `pacman`/`sudo`/`ln`), guard-source first
-line, idempotent re-runs, non-fatal failures via `_add_warning`/`_add_error`,
-lexicographic ordering, header comment style, standalone test incl. the
-re-run path, README migration-count update, commit.
-
-**Never** leave a fix applied only to the live system. If you ran a one-off
-command to fix something, ask: "how does the next machine get this?" -- if the
-answer isn't "an existing migration already does it" or "a tracked config
-file", write a migration before declaring the task done.
+Never leave a fix applied only to the live system. If you ran a one-off
+command, answer "how does the next machine get this?" -- if the answer
+is not "an existing migration or a tracked file", write the migration
+before declaring the task done. Non-workstation hosts are the homelab
+ansible repo's territory, not dotfiles migrations.
