@@ -70,6 +70,13 @@ has its purpose); facts may not.
 - The browser is ungoogled-chromium via the Playwright extension; the
   server entry in ~/.pi/agent/mcp.json uses
   `--cdp-endpoint=extension://chrome?executablePath=/home/nate/.local/bin/chromium`.
+- The server is DIRECT-exposed (browser_* tools sit in the prompt). If a
+  session instead reaches them via codemode, the same rules apply, and
+  multiple calls per script are fine -- but keep act -> verify -> act, and
+  abort the script the moment a step surprises you.
+- Read-only inspection (navigate, find, snapshot, evaluate) may run
+  without asking. Writes (click, type, fill, select, submit) only after
+  the operator's "go" on the exact text shown.
 - A new session shows the extension's connect page once: the operator
   picks the LinkedIn tab (cyan "linkedin" group).
 - Do not batch browser actions: snapshot -> act -> snapshot -> confirm.
