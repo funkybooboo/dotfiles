@@ -13,10 +13,11 @@ description: >
 The playwright MCP server (extension mode) drives the automation chromium
 browser, which is signed in as me. Scope: my own profile only.
 
-## VANITY URL (fill in when known)
+## Vanity URL
 
-MY-VANITY = (unknown -- determine it once via the signed-in session and
-record it here)
+MY-VANITY = nate-stott1 -> https://www.linkedin.com/in/nate-stott1/
+Confirm the signed-in session actually is this profile (check the page URL
+before any edit).
 
 ## Safety rules
 
