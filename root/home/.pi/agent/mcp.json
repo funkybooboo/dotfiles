@@ -1,0 +1,29 @@
+{
+  "mcpServers": {
+    "n8n": {
+      "url": "https://n8n.tail54538d.ts.net/mcp-server/http",
+      "headers": {
+        "Authorization": "!echo Bearer $(cat ~/.config/n8n/mcp-token)"
+      },
+      "description": "The homelab n8n instance: search, build, edit, and run workflows"
+    },
+    "writebook": {
+      "url": "https://writebook.tail54538d.ts.net:8443/mcp",
+      "description": "The homelab knowledge base (writebook): read and edit books for USER-17"
+    },
+    "playwright": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@playwright/mcp@latest",
+        "--extension",
+        "--session-name",
+        "linkedin",
+        "--session-color",
+        "cyan"
+      ],
+      "exposure": "direct",
+      "description": "The automation chromium browser via the Playwright extension: real tabs with real logged-in sessions. Use for LinkedIn profile edits and other web automations on sites I am signed into."
+    }
+  }
+}
