@@ -12,7 +12,9 @@ description: >
   channels over shared memory, localized unsafe, compiler as collaborator,
   fearless refactoring. Per-language idioms and substitutes in
   references/<language>.md (Rust, Go, Python, TypeScript, Java, C, Bash,
-  Zig, C#, Kotlin, Swift, SQL, Haskell). Use when writing or reviewing any
+  Zig, C#, Kotlin, Swift, SQL, Haskell). Defaults for the operator's
+  own projects; existing project style guides and norms override them
+  where the operator is not the owner. Use when writing or reviewing any
   code. Triggers: writing code, code review, naming, style, design a type,
   model data, error handling strategy, state machine, enum vs booleans,
   newtype, RAII, exhaustive switch, refactor.
@@ -31,6 +33,29 @@ here as 1-27.
 The unifying theme: **push correctness as early in the pipeline as you can**
 -- from production incident to test to type error to "won't compile." Rust's
 actual gift is that it makes the last category cheap.
+
+## Scope and precedence
+
+This doctrine is the operator's default, not universal law. Before writing
+or reviewing any code, decide which conventions govern the codebase:
+
+1. **Projects the operator owns** (personal projects, dotfiles, scratch
+   repos): apply this skill as written.
+2. **Projects the operator does not own or does not control** -- OSS
+   contributions, work codebases, anything with other owners or reviewers --
+   and any project that ships its own style guide, CONTRIBUTING.md, linter
+   config, or documented conventions: those conventions **override this
+   skill**. Match the codebase's style, not the operator's personal taste,
+   and do not impose these rules on someone else's code.
+3. **Always follow the existing norms, standards, and idioms of the
+   codebase you are in.** Read the surrounding code before writing. Never
+   introduce a new pattern, dependency, or convention without explicit
+   approval -- and there must be a concrete, defensible reason for the
+   proposal. "It's how the operator would write it" is not a reason.
+
+When this skill conflicts with a project's established conventions, the
+project wins; flag the conflict to the operator instead of silently picking
+a side.
 
 ## Style and naming
 
