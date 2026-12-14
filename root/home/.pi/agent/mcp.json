@@ -16,11 +16,9 @@
       "args": [
         "-y",
         "@playwright/mcp@latest",
-        "--extension",
-        "--session-name",
-        "linkedin",
-        "--session-color",
-        "cyan"
+        "--cdp-endpoint=extension://chrome?executablePath=/home/nate/.local/bin/chromium",
+        "--session-name=linkedin",
+        "--session-color=cyan"
       ],
       "exposure": "direct",
       "description": "The automation chromium browser via the Playwright extension: real tabs with real logged-in sessions. Use for LinkedIn profile edits and other web automations on sites I am signed into."
