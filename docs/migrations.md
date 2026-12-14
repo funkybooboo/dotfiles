@@ -25,7 +25,7 @@ rebuilds them, refreshes running Podman container images.
 
 ## Migrations
 
-168 migrations grouped by concern. `ls migrations/` for the full list.
+169 migrations grouped by concern. `ls migrations/` for the full list.
 
 | Range | Concern |
 |-------|---------|
@@ -43,6 +43,7 @@ rebuilds them, refreshes running Podman container images.
 | `000605` | Scanner support (Canon CanoScan LiDE 300): sane + simple-scan, pacman extra. sane ships the pixma backend (LiDE 300 = USB 04a9:1913, no vendor Linux driver exists) and the udev uaccess rules that grant the seat session the device node -- no group edits. Workflow is scan-to-PDF then drop into the homelab paperless-ngx consume folder; paperless OCRs server-side, so no local OCR stack. First-use check: `scanimage -L` must list `pixma:04A9:1913` before any GUI; 300 dpi before the first scan |
 | `000606` | Playwright MCP (extension mode) enablement: ungoogled-chromium cannot use the Chrome Web Store by design, but the playwright MCP `--extension` flow needs the CWS-distributed Playwright Extension -- so this latest-tracks NeverDecaf's chromium-web-store extension (the standard ungoogled CWS enabler; GitHub API, 000307's roll-forward pattern; crx downloaded, CRX3 header stripped, unpacked) into ~/.local/share/chromium-extensions/chromium-web-store, where the tracked chromium-flags.conf loads it via --load-extension (verified live: its service worker registers; only branded Chrome removed that flag, v137) plus --extension-mime-request-handling=always-prompt-for-install, and creates ~/.config/playwright-mcp (0700) for the operator's extension token. The pi side is tracked files: mcp.json gained the playwright server (npx @playwright/mcp@latest --extension, exposure direct) and 000206's link_tree carries it + the linkedin-profile skill. Manual remainder (browser-side, never declarative): one-click "Add to Chrome" of the Playwright Extension, LinkedIn sign-in, optional token file |
 | `000602` | Retired software: minecraft launcher + weasis + android-udev/adbusers removed idempotently (operator demand audit 2026-11-27; data preserved -- minecraft worlds, flatpak app data; install migrations deleted from the tree, recoverable in git) |
+| `000607` | pi-agent memory backup: ~/.pi/agent/memory.json is ~500 accumulated distilled facts and unbacked machine-local state; sync-pi-memory pushes a one-way dated snapshot (newest 30 kept) to /mnt/truenas/nate/PiAgent daily via a user timer. Deliberately not the shared sync-to-nas lib -- that is a bidirectional mirror with --delete + seed semantics, wrong for an irreplaceable single file; this is strictly local -> NAS, never pulled back, never deleted by mirror logic |
 
 `sudo` is a preflight prerequisite (not installed by a migration).
 

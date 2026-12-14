@@ -1,0 +1,68 @@
+#!/usr/bin/env bash
+# sync-pi-memory -- one-way dated snapshots of the pi-agent memory store to NAS
+#
+# Usage: sync-pi-memory   (no arguments; invoked by pi-memory-sync.timer)
+#
+# The memory store ~/.pi/agent/memory.json holds ~500 distilled facts built
+# up over months of agent sessions and is otherwise unbacked machine-local
+# state -- losing ~/.pi loses the whole knowledge base. This pushes a dated
+# snapshot to the TrueNAS 'nate' SMB share (mounted at /mnt/truenas/nate by
+# mnt-truenas-nate.automount, migration 000525) once a day, keeping the
+# newest 30.
+#
+# Deliberately NOT the shared sync-to-nas lib: that one is a BIDIRECTIONAL
+# mirror with --delete + seed semantics, designed for document trees. A
+# backup of an irreplaceable file must be strictly one-way (local -> NAS),
+# never delete what it did not just write, and never pull the NAS copy back
+# over the local one. The only rotation is of this script's own dated
+# snapshots.
+#
+# Same-day re-runs overwrite the same date-stamped file (latest state of
+# that day wins), which keeps the 30 snapshots = 30 distinct days.
+
+set -euo pipefail
+
+MEMORY_FILE="$HOME/.pi/agent/memory.json"
+MOUNT_ROOT="/mnt/truenas/nate"
+DEST_DIR="$MOUNT_ROOT/PiAgent"
+KEEP_DAYS_OF_SNAPSHOTS=30
+
+# Nothing to back up yet (fresh machine before first session) -- not an error.
+if [ ! -f "$MEMORY_FILE" ]; then
+    echo "No $MEMORY_FILE -- nothing to back up."
+    exit 0
+fi
+
+# Reachability gate, same as the nas-sync timers: a skip, not a failure.
+if ! "$HOME/.local/lib/check-nas-connection"; then
+    echo "TrueNAS not reachable (port 445 / Tailscale). Skipping backup."
+    exit 0
+fi
+
+# Trigger the automount by listing the mount root, then ensure the dest
+# subdir exists (mkdir is retried after the ls in case it raced the
+# automount coming up).
+ls "$MOUNT_ROOT" >/dev/null 2>&1 || true
+mkdir -p "$DEST_DIR" 2>/dev/null || true
+
+if [ ! -d "$DEST_DIR" ]; then
+    echo "Error: $DEST_DIR is not available -- the SMB mount may have failed."
+    echo "Check: systemctl status mnt-truenas-nate.automount"
+    echo "       ~/.config/nas-sync/smb-creds (username/password set?)"
+    exit 1
+fi
+
+STAMP="$(date +%Y-%m-%d)"
+DEST="$DEST_DIR/memory-$STAMP.json"
+
+# cp to a temp name then rename: an interrupted run must never leave a
+# half-written file under the real dated name.
+cp -- "$MEMORY_FILE" "$DEST.part.$$"
+mv -- "$DEST.part.$$" "$DEST"
+
+# Rotate: keep the newest KEEP_DAYS_OF_SNAPSHOTS dated snapshots, oldest out.
+ls -1 "$DEST_DIR"/memory-*.json 2>/dev/null | sort | \
+    head -n -"$KEEP_DAYS_OF_SNAPSHOTS" | \
+    while IFS= read -r _old; do rm -f -- "$_old"; done
+
+echo "Backed up $MEMORY_FILE -> $DEST ($(wc -c < "$DEST") bytes)"

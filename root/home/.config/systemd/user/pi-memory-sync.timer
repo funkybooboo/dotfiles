@@ -1,0 +1,13 @@
+[Unit]
+Description=Daily pi-agent memory backup to NAS
+Requires=pi-memory-sync.service
+
+[Timer]
+OnBootSec=10min
+OnUnitActiveSec=24h
+AccuracySec=5min
+# Fire a missed run after resume/offline instead of skipping the day
+Persistent=true
+
+[Install]
+WantedBy=timers.target
