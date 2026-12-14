@@ -1,0 +1,32 @@
+# User override of the nix chromium-browser.desktop (dotfiles 000309).
+# WHY: the nix entry's bare Exec=chromium resolves against the Hyprland
+# session PATH, where ~/.nix-profile/bin precedes ~/.local/bin (env.lua only
+# APPENDS ~/.local/bin, it does not give it precedence) -- so launcher starts
+# ran the REAL binary and skipped the flags wrapper entirely
+# (chromium-flags.conf: Wayland ozone, dark mode, and since 000606 the
+# CWS-enabling chromium-web-store side-load). Absolute Exec pins every
+# launcher start to the wrapper. Trimmed to English; the nix original
+# carries the translations. Same desktop ID, so it wins by XDG precedence
+# (~/.local/share/applications before the nix profile share dir).
+[Desktop Entry]
+Version=1.0
+Name=Chromium
+GenericName=Web Browser
+Comment=Access the Internet
+Exec=/home/nate/.local/bin/chromium %U
+StartupNotify=true
+StartupWMClass=chromium-browser
+Terminal=false
+Icon=chromium
+Type=Application
+Categories=Network;WebBrowser;
+MimeType=application/pdf;application/rdf+xml;application/rss+xml;application/xhtml+xml;application/xhtml_xml;application/xml;image/gif;image/jpeg;image/png;image/webp;text/html;text/xml;x-scheme-handler/http;x-scheme-handler/https;x-scheme-handler/chromium;
+Actions=new-window;new-private-window;
+
+[Desktop Action new-window]
+Name=New Window
+Exec=/home/nate/.local/bin/chromium
+
+[Desktop Action new-private-window]
+Name=New Incognito Window
+Exec=/home/nate/.local/bin/chromium --incognito

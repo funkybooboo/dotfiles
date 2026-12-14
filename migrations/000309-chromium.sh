@@ -1,6 +1,8 @@
 # 000309-chromium.sh -- ungoogled-chromium (nix flake) + chromium-flags.conf + PATH wrapper
 # Nix:    .#ungoogled-chromium
-# Links:  ~/.config/chromium-flags.conf, ~/.local/bin/chromium (wrapper)
+# Links:  ~/.config/chromium-flags.conf, ~/.local/bin/chromium (wrapper),
+#         ~/.local/share/applications/chromium-browser.desktop (user override
+#         of the nix desktop entry)
 # Enables: --
 # Note: one piece of software = one migration. ungoogled-chromium is the
 #       privacy-hardened chromium build (Google integration, background
@@ -30,6 +32,17 @@
 #       mermaid-cli (nix) drives a browser via PUPPETEER_EXECUTABLE_PATH in
 #       environment.d/apps.conf -- that line follows the binary into the nix
 #       profile and points at the REAL binary, not this flags wrapper.
+#       The desktop-entry override (2026-12-14, found via 000606's CWS
+#       enablement not applying): the nix chromium-browser.desktop says bare
+#       Exec=chromium, and the Hyprland session PATH puts ~/.nix-profile/bin
+#       AHEAD of ~/.local/bin (env.lua only appends the latter for bare-name
+#       execs of scripts that exist nowhere else) -- so launcher starts ran
+#       the real binary and skipped the flags wrapper, meaning the Wayland/
+#       dark-mode flags and 000606's chromium-web-store side-load silently
+#       never applied to any launcher-launched session. The override uses the
+#       wrapper's ABSOLUTE path, immune to session PATH ordering. Same desktop
+#       ID + StartupWMClass, so hypr window rules and mime associations are
+#       unaffected; trimmed to English (the nix original carries translations).
 
 [[ -n "${_COMMON_LOADED:-}" ]] || source "$(dirname "${BASH_SOURCE[0]}")/_common.sh"
 
@@ -38,6 +51,8 @@ section "chromium (ungoogled)"
 install_nix .#ungoogled-chromium
 link_file "$DOTFILES_HOME/.config/chromium-flags.conf" "$HOME/.config/chromium-flags.conf"
 link_file "$DOTFILES_HOME/.local/bin/chromium" "$HOME/.local/bin/chromium"
+link_file "$DOTFILES_HOME/.local/share/applications/chromium-browser.desktop" \
+  "$HOME/.local/share/applications/chromium-browser.desktop"
 
 # Retire the pacman build: its Arch-wrapper era (chromium-flags.conf handling,
 # /usr/bin/chromium) ends here; the nix build + PATH wrapper replace it.
