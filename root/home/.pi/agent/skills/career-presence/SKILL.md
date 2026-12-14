@@ -70,10 +70,13 @@ has its purpose); facts may not.
 - The browser is ungoogled-chromium via the Playwright extension; the
   server entry in ~/.pi/agent/mcp.json uses
   `--cdp-endpoint=extension://chrome?executablePath=/home/nate/.local/bin/chromium`.
-- The server is DIRECT-exposed (browser_* tools sit in the prompt). If a
-  session instead reaches them via codemode, the same rules apply, and
-  multiple calls per script are fine -- but keep act -> verify -> act, and
-  abort the script the moment a step surprises you.
+- The server is codemode-exposed (browser_* tools are NOT in the main
+  prompt -- drive them from codemode scripts calling
+  tools.mcp__playwright__browser_*). Multiple calls per script are fine
+  -- but keep act -> verify -> act, and abort the script the moment a
+  step surprises you. (Direct exposure is a one-line mcp.json change if
+  the codemode hop ever proves too clumsy; the safety rules below apply
+  either way.)
 - Read-only inspection (navigate, find, snapshot, evaluate) may run
   without asking. Writes (click, type, fill, select, submit) only after
   the operator's "go" on the exact text shown.

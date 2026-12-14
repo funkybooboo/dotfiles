@@ -25,8 +25,9 @@ interface MemoryStore {
 }
 
 const MEMORY_FILE = path.join(os.homedir(), ".pi", "agent", "memory.json");
-const MAX_AUTO_INJECT = 10; // Max recent memories to auto-inject
-const MAX_MEMORY_TEXT = 2000; // Distilled facts, not session narratives
+const MAX_AUTO_INJECT = 3; // Max recent memories to auto-inject (recall fetches the rest on demand)
+const MAX_INJECT_CHARS = 700; // Per-memory cap in the auto-injected block
+const MAX_MEMORY_TEXT = 1500; // Distilled facts, not session narratives (matches the guideline)
 
 function loadStore(): MemoryStore {
   try {
@@ -75,7 +76,7 @@ export default function (pi: ExtensionAPI) {
         };
       }
 
-      // Keep memories distilled -- the last 10 are injected into every prompt
+      // Keep memories distilled -- the last few are injected into every prompt
       if (params.text.length > MAX_MEMORY_TEXT) {
         return {
           content: [
@@ -176,7 +177,12 @@ export default function (pi: ExtensionAPI) {
       .map((m) => {
         const date = new Date(m.timestamp).toISOString().split("T")[0];
         const tags = m.tags.length > 0 ? ` [${m.tags.join(", ")}]` : "";
-        return `- (${date}${tags}) ${m.text}`;
+        // Cap the injected text; full detail is one recall away
+        const text =
+          m.text.length > MAX_INJECT_CHARS
+            ? m.text.slice(0, MAX_INJECT_CHARS) + " ...[truncated -- recall for full detail]"
+            : m.text;
+        return `- (${date}${tags}) ${text}`;
       });
 
     const memoryBlock = `\n## Recent Memories\n${recent.join("\n")}\n`;
