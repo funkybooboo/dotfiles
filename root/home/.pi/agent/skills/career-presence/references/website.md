@@ -17,6 +17,17 @@ The only verification path:
 
 A push to main IS publication. Never push without the operator's "go".
 
+Jekyll traps learned 2026-12-14/15:
+- A post dated even minutes in the FUTURE is silently skipped
+  (default future:false) and never appears -- always date behind
+  current UTC, then verify the post URL actually returns 200.
+- An unquoted colon+space inside a front-matter value (e.g. a long
+  description) breaks the page: it deploys but 404s. Quote the value.
+- Post URLs are category-prefixed /:categories/:year/:month/:day/:title.html
+  (pull the href from the blog index rather than guessing the path).
+- Verify CONTENT, not just the status code: grep the served HTML for a
+  phrase from the new text.
+
 ## Structure
 
 - index.md -- home: tagline ("Software Engineer | Computer Scientist") +
