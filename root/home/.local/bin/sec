@@ -1,0 +1,155 @@
+#!/usr/bin/env bash
+# sec -- one-screen security posture snapshot (fleet lockdown block)
+#
+# Everything here runs UNPRIVILEGED: if a check needs root it moves to the
+# footer as a hint instead of prompting. Deliberately no flags in v1 --
+# run it, read the screen. Missing tools report as absent rather than
+# erroring, so the same script works on a fresh machine mid-migrate.
+#
+# Exit status: 0 all-green, 1 something down/failed, 2 unknown state.
+# Pairs with: usb (USBGuard CLI), opensnitch-ui (the GUI), ntfy topic
+# homelab (the alert leg).
+
+set -u
+
+G=$'\e[32m'; R=$'\e[31m'; Y=$'\e[33m'; D=$'\e[2m'; B=$'\e[1m'; N=$'\e[0m'
+
+_status=0
+
+ok()   { printf '%s[%sok%s]%s'  "$G" "$B" "$N" "$G"; }
+bad()  { printf '%s[%s!!%s]%s'  "$R" "$B" "$N" "$R"; _status=1; }
+warn() { printf '%s[%s??%s]%s'  "$Y" "$B" "$N" "$Y"; _status=2; }
+off()  { printf '%s%s--%s'      "$D" "$N"; }
+label() { printf '%s %-11s%s' "$D" "$1" "$N"; }
+
+svc() {  # svc <unit> -> prints ok/bad/warn + returns state word
+  local state
+  state=$(systemctl is-active "$1" 2>/dev/null)
+  case "$state" in
+    active)          ok ;;
+    inactive|failed) bad ;;
+    *)               warn ;;
+  esac
+}
+
+printf '%s%s security snapshot%s  %s%s%s\n\n' "$B" "$(uname -n)" "$N" \
+  "$D" "$(date '+%Y-%m-%d %H:%M')" "$N"
+
+# --- platform ----------------------------------------------------------
+label "kernel"
+printf 'linux-hardened %s%s%s\n' "$B" "$(uname -r)" "$N"
+label "secureboot"
+_sb=$(bootctl status 2>/dev/null | sed -n 's/^.*Secure Boot: *\([a-z]*\).*/\1/p' | head -1)
+case "$_sb" in
+  enabled)  ok; printf ' enabled\n' ;;
+  disabled) warn; printf ' disabled -- sbctl enrollment is the queued last step\n' ;;
+  *)        off; printf ' unknown (bootctl needs a readable boot setup)\n' ;;
+esac
+label "uptime"
+printf '%s\n' "$(uptime -p 2>/dev/null | sed 's/^up //')"
+
+# --- kernel hardening knobs -------------------------------------------
+label "sysctls"
+_knobs="kernel.kptr_restrict=2 kernel.dmesg_restrict=1 \
+kernel.unprivileged_bpf_disabled=2 kernel.perf_event_paranoid=3 \
+kernel.yama.ptrace_scope=1 fs.suid_dumpable=0 \
+net.ipv4.conf.all.send_redirects=0"
+_all_ok=true
+for _kv in $_knobs; do
+  _k=${_kv%%=*}; _want=${_kv##*=}
+  _have=$(sysctl -n "$_k" 2>/dev/null)
+  if [[ "$_have" != "$_want" ]]; then _all_ok=false; break; fi
+done
+if [[ "$(sysctl -n kernel.kptr_restrict 2>/dev/null)" == "" ]]; then
+  off; printf ' unreadable\n'
+elif [[ "$_all_ok" == true ]]; then
+  ok; printf ' all lockdown knobs at their pins\n'
+else
+  bad; printf ' DRIFT: %s is %s, want %s\n' "$_k" "${_have:-unset}" "$_want"
+fi
+
+printf '\n'
+
+# --- the lockdown daemons ----------------------------------------------
+label "ufw"
+svc ufw.service; printf ' inbound firewall %s\n' "$(systemctl is-active ufw 2>/dev/null)"
+
+label "usbguard"
+if command -v usbguard >/dev/null 2>&1; then
+  svc usbguard.service
+  _devs=$(usbguard list-devices 2>/dev/null)
+  _allowed=$(grep -c ': allow' <<<"$_devs" 2>/dev/null)
+  _blocked=$(grep -c ': block' <<<"$_devs" 2>/dev/null)
+  printf ' policy: %s attached devices allowed' "${_allowed:-0}"
+  [[ "${_blocked:-0}" -gt 0 ]] && printf ', %s BLOCKED' "$_blocked"
+  printf '%s\n' "$N"
+  label "notifier"
+  if systemctl --user is-active --quiet usbguard-notifier.service 2>/dev/null; then
+    ok; printf ' device pop-ups live\n'
+  else
+    warn; printf ' usbguard-notifier down (starts with the graphical session)\n'
+  fi
+else
+  off; printf ' not installed\n'
+fi
+
+label "opensnitch"
+if systemctl is-active --quiet opensnitchd 2>/dev/null; then
+  _rules=$(ls /etc/opensnitchd/rules/*.json 2>/dev/null | wc -l)
+  ok; printf ' app firewall, %s rules; ui rides the session tray\n' "$_rules"
+else
+  _state=$(systemctl is-active opensnitchd 2>/dev/null)
+  bad; printf ' daemon %s' "${_state:-absent}"
+  if [[ "$_state" == "activating" ]]; then
+    printf '%s -- crash-looping? check journalctl -u opensnitchd' "$D"
+  fi
+  printf '%s\n' "$N"
+fi
+
+label "auditd"
+if systemctl is-active --quiet auditd 2>/dev/null; then
+  ok; printf ' audit stream live (rules viewable with sudo auditctl -l)\n'
+else
+  bad; printf ' auditd %s\n' "$(systemctl is-active auditd 2>/dev/null)"
+fi
+
+printf '\n'
+
+# --- integrity layers ---------------------------------------------------
+label "aide"
+if systemctl is-active --quiet aide-check.timer 2>/dev/null; then
+  _res=$(systemctl show aide-check.service -p Result --value 2>/dev/null)
+  _when=$(systemctl show aide-check.service -p ExecMainExitTimestamp --value 2>/dev/null)
+  ok; printf ' nightly integrity check armed'
+  if [[ "$_when" != "" ]]; then
+    printf '%s last run %s (%s)%s' "$D" "${_when%% M*}" "${_res:-never}" "$N"
+  fi
+  printf '\n'
+else
+  bad; printf ' aide-check.timer %s\n' "$(systemctl is-active aide-check.timer 2>/dev/null)"
+fi
+
+label "rkhunter"
+if systemctl is-active --quiet rkhunter-scan.timer 2>/dev/null; then
+  _next=$(systemctl show rkhunter-scan.timer -p NextElapseUSecRealtime --value 2>/dev/null)
+  ok; printf ' weekly rootkit scan, next %s\n' "${_next%% M*:-scheduled}"
+else
+  warn; printf ' rkhunter timer %s\n' "$(systemctl is-active rkhunter-scan.timer 2>/dev/null)"
+fi
+
+printf '\n'
+
+# --- the alert leg ------------------------------------------------------
+label "alerts"
+printf ' failures phone you via ntfy topic homelab (%sntfy.tail54538d.ts.net%s)\n' "$D" "$N"
+
+printf '\n%s deep checks (need sudo):%s\n' "$D" "$N"
+cat <<'EOF'
+  sudo ausearch -k drop_exec -i   # anything executed from /tmp /dev/shm /var/tmp
+  sudo ausearch -k identity -i    # writes to passwd/shadow/sudoers
+  sudo auditctl -l                # the loaded audit rules
+  sudo aide --check               # run the integrity diff on demand
+EOF
+
+printf '\n'
+exit $_status
