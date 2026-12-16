@@ -1,4 +1,4 @@
-# 000604-usbguard.sh -- USBGuard device authorization (fleet lockdown block)
+# 000608-usbguard.sh -- USBGuard device authorization (fleet lockdown block)
 # Installs: usbguard
 # Deploys: /etc/usbguard/usbguard-daemon.conf
 # Generates: /etc/usbguard/rules.conf (NOT tracked -- machine-specific

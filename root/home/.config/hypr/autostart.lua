@@ -55,7 +55,7 @@ end)
 -- It replaced waybar and mako, which used to be started separately from here.
 hl.on("hyprland.start", function() hl.exec_cmd("uwsm app -- quickshell") end)
 
--- opensnitch-ui: the OpenSnitch prompt surface (000605). Without the UI
+-- opensnitch-ui: the OpenSnitch prompt surface (000609). Without the UI
 -- connected, the daemon applies its deny default after the prompt timeout
 -- (strict from day one, deliberate); started via uwsm so the scope tracks
 -- it and it dies with the session.

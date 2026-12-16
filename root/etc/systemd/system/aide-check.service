@@ -1,4 +1,4 @@
-# aide-check.service -- deployed by migration 000606
+# aide-check.service -- deployed by migration 000610
 # The binary lives in the operator's nix profile, but the check runs as a
 # ROOT system unit via the absolute profile path: only root can read
 # /boot and /root, so a user unit cannot baseline the whole set.

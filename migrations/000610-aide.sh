@@ -1,4 +1,4 @@
-# 000606-aide.sh -- AIDE file integrity baseline (fleet lockdown block)
+# 000610-aide.sh -- AIDE file integrity baseline (fleet lockdown block)
 # Installs: aide via the NIX tier (Arch dropped aide to AUR-only, and AUR
 #            is excluded by policy -- same path ungoogled-chromium took;
 #            nixpkgs carries 0.19.5)
@@ -6,7 +6,7 @@
 #          /etc/systemd/system/aide-check.{service,timer},
 #          /etc/systemd/system/aide-alert.service
 # Enables: aide-check.timer
-# Baseline: taken HERE, after 000604/000605 deployed their configs, so
+# Baseline: taken HERE, after 000608/000609 deployed their configs, so
 #           the new policy files are IN the baseline instead of the
 #           first night's diff. Never regenerated on re-runs -- the
 #           operator reviews diffs; regeneration is a deliberate act

@@ -1,4 +1,4 @@
-# aide-check.timer -- deployed by migration 000606
+# aide-check.timer -- deployed by migration 000610
 # Nightly at 02:40 (offset from rkhunter's weekly Monday-midnight run, so
 # the two integrity reports never share a moment). Persistent=true: a
 # machine that was asleep at the slot runs the check on next boot -- a

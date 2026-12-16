@@ -1,4 +1,4 @@
-# aide-alert.service -- deployed by migration 000606
+# aide-alert.service -- deployed by migration 000610
 # The ntfy alert leg: fired by aide-check's OnFailure. The opensnitch
 # seed rule 008-allow-ntfy-alerts permits exactly this host+port for
 # curl, so the alert survives the deny default.

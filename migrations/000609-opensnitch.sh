@@ -1,4 +1,4 @@
-# 000605-opensnitch.sh -- OpenSnitch application firewall (fleet lockdown block)
+# 000609-opensnitch.sh -- OpenSnitch application firewall (fleet lockdown block)
 # Installs: opensnitch (the single Arch package carries daemon + UI + the
 #            eBPF objects -- no AUR helper anywhere in this block)
 # Deploys: /etc/opensnitchd/default-config.json,
