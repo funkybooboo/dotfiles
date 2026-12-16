@@ -64,9 +64,22 @@ if command -v nix >/dev/null 2>&1; then
     ok "flake.lock bumped to latest nixpkgs"
   else
     warn "nix flake update failed (non-fatal; using existing pin)"
+    _add_warning "nix flake update failed; using the existing pin"
   fi
   info "nix profile packages"
-  if nix profile upgrade --all 2>/dev/null; then ok "nix packages upgraded"; else warn "nix profile upgrade failed (non-fatal)"; fi
+  # stderr is CAPTURED, not discarded: the failure cause (substituter
+  # errors, build failures) is the whole point of the warning, and a
+  # warning without its cause sent the operator to re-probe by hand
+  # (2026-12-15). The tail rides both the console and the summary.
+  _nix_log="$(mktemp)"
+  if nix profile upgrade --all >"${_nix_log}" 2>&1; then
+    ok "nix packages upgraded"
+  else
+    warn "nix profile upgrade failed (non-fatal; kept current versions) -- cause:"
+    tail -6 "${_nix_log}" | sed 's/^/    /' >&2
+    _add_warning "nix profile upgrade failed: $(tail -3 "${_nix_log}" | tr '\n' ' ')"
+  fi
+  rm -f "${_nix_log}"
 fi
 
 # NOTE: nix ITSELF rolls forward in 000011 (the upstream installer re-run,

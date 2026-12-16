@@ -36,7 +36,7 @@ ok()   { printf '%s[%sok%s]%s'  "$G" "$B" "$N" "$G"; }
 bad()  { printf '%s[%s!!%s]%s'  "$R" "$B" "$N" "$R"; _status=1; }
 warn() { printf '%s[%s??%s]%s'  "$Y" "$B" "$N" "$Y"; _status=2; }
 off()  { printf '%s%s--%s'      "$D" "$N"; }
-label() { printf '%s %-11s%s' "$D" "$1" "$N"; }
+label() { printf '%s %-13s%s' "$D" "$1" "$N"; }
 
 svc() {  # svc <unit> -> ok/bad/warn marker for the unit's active state
   local state
@@ -199,7 +199,7 @@ if [[ $_deep == 1 ]]; then
       else
         warn; printf ' %s event(s)' "$_hits"
         _exe=$(sudo ausearch -k "$_key" -i 2>/dev/null \
-          | awk -v RS='----' '!/CONFIG_CHANGE/ && /PROCTITLE/ {last=$0} END{if(last!="") {sub(/.*proctitle=/,"",last); print last}}')
+          | awk -v RS='----' '!/CONFIG_CHANGE/ && /PROCTITLE/ {last=$0} END{if(last!="") {sub(/.*proctitle=/,"",last); sub(/\n.*/,"",last); print last}}')
         [[ -n "$_exe" ]] && printf '%s latest: %s%s' "$D" "$_exe" "$N"
         printf '\n'
       fi
@@ -211,9 +211,9 @@ if [[ $_deep == 1 ]]; then
     _aide_rc=$?
     if grep -q "found differences" <<<"$_aide_out"; then
       # summary lines are two-space indented -- the anchor must allow it
-      _add=$(sed -n 's/^ *Added entries: *//p'    <<<"$_aide_out")
-      _rem=$(sed -n 's/^ *Removed entries: *//p'  <<<"$_aide_out")
-      _chg=$(sed -n 's/^ *Changed entries: *//p'  <<<"$_aide_out")
+      _add=$(sed -n 's/^ *Added entries:[[:space:]]*//p'    <<<"$_aide_out")
+      _rem=$(sed -n 's/^ *Removed entries:[[:space:]]*//p'  <<<"$_aide_out")
+      _chg=$(sed -n 's/^ *Changed entries:[[:space:]]*//p'  <<<"$_aide_out")
       warn; printf ' diffs: %s added, %s removed, %s changed -- review or rebase after deliberate changes\n' \
         "${_add:-0}" "${_rem:-0}" "${_chg:-0}"
     elif [[ $_aide_rc -eq 0 ]]; then
