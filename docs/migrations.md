@@ -88,6 +88,11 @@ rebuilds them, refreshes running Podman container images.
    detector read as a hang and cost two interrupted migrate runs). For long
    subcommands, stream output live (`tee`) instead of capturing it -- a
    captured wait is indistinguishable from a stuck one.
+9. **grep exits 1 on zero matches.** A count used in arithmetic or under
+   the runner's error-exit must carry `|| true` -- the all-clean case is
+   otherwise the crash case (000613's all-signed check died on its own
+   success, 2026-12-15). Same class: a pipeline's exit code belongs to
+   its LAST command; judge the command that matters, not the tail.
 
 ### Snapshots and restore
 
