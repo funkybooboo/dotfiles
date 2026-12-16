@@ -2,14 +2,20 @@
 # The binary lives in the operator's nix profile, but the check runs as a
 # ROOT system unit via the absolute profile path: only root can read
 # /boot and /root, so a user unit cannot baseline the whole set.
+#
+# OnFailure lives in [Unit], NOT [Service] (2026-12-15: the first deploy
+# had it misplaced; systemd-analyze caught it via the homelab lint --
+# "Unknown key 'OnFailure' in section [Service], ignoring" -- which
+# meant the ntfy alert leg was silently dead. systemd ignores misplaced
+# keys rather than failing the unit.)
 
 [Unit]
 Description=AIDE file integrity check (homelab lockdown)
 Documentation=https://aide.github.io/
+# A non-zero exit means diffs against the baseline (or a broken run) --
+# either way the phone should hear about it.
+OnFailure=aide-alert.service
 
 [Service]
 Type=oneshot
 ExecStart=/home/nate/.nix-profile/bin/aide --check
-# A non-zero exit means diffs against the baseline (or a broken run) --
-# either way the phone should hear about it.
-OnFailure=aide-alert.service
