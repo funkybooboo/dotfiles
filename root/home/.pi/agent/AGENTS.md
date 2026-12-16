@@ -17,19 +17,18 @@
   single-responsibility functions; meaningful names.
 - Understand before changing; follow existing project conventions.
 - ASCII only in all agent-written content (files, docs, commits, shell
-  commands): no emoji, smart quotes, em/en dashes, ellipses, accented
-  letters, box-drawing. Use " ' -- ... -> instead. Enforced by the
-  ascii-guard hook; to grep/sed existing non-ASCII use Unicode escapes,
-  and if a file genuinely needs non-ASCII, ask the user to add it
-  manually.
+  commands). Enforced by the ascii-guard hook, which blocks the call and
+  names the replacements; if a file genuinely needs non-ASCII, ask the
+  user to add it manually.
 
 ## Security and safety
 
 - Never commit secrets, API keys, credentials.
-- NEVER run anything privileged (sudo, even via a script or migration).
-  A failed agent-side attempt locks the operator out via pam_faillock.
-  Hand the operator the exact command instead; before running any script
-  standalone, grep it for privileged commands and defer if found.
+- NEVER run anything privileged. The permissions extension denies bash
+  commands containing "sudo", and a failed agent-side attempt locks the
+  operator out via pam_faillock -- hand the operator the exact command
+  instead. Before running any script standalone, grep it for privileged
+  commands and defer if found.
 - Validate and sanitize inputs; parameterized queries; fail fast with
   clear errors; principle of least privilege.
 
@@ -46,17 +45,6 @@
 - Batch independent file reads; avoid re-reading within a conversation.
 - Use specialized tools over raw shell; verify tool outputs before
   proceeding.
-
-## SSH BatchMode failures (the 2026-11-25 incident)
-
-Fleet-wide `Permission denied (publickey)` appearing suddenly, with clean
-host-side evidence: check the CLIENT first -- `ssh-add -l` ("agent has no
-identities" = the agent lost the key; a session restart can do it). The
-key has a passphrase; it works only because the ssh-agent holds it
-unlocked. Fix: the operator runs `ssh-add ~/.ssh/id_ed25519` once. Ignore
-the red herrings: "Server accepts key", "publickey-hostbound-v00",
-PerSourcePenalties deferrals. NEVER start host forensics before this
-one-command client check.
 
 ## Best practices
 
