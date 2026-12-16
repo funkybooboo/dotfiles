@@ -31,8 +31,13 @@ section "sbctl (Secure Boot staging)"
 
 install_pacman sbctl
 
-# Keys once. sbctl's default key dir: /usr/share/secureboot/keys.
-if sudo test -f /usr/share/secureboot/keys/db/db.key; then
+# Keys once. sbctl 0.18 keeps keys in /var/lib/sbctl/keys (the older
+# /usr/share/secureboot/keys path is a PRE-0.15 location -- checking it
+# made this guard always read "absent" and re-run create-keys against
+# existing keys; caught 2026-12-15 before enrollment, when a key
+# regeneration post-enrollment would sign with keys the firmware does
+# not hold).
+if sudo test -f /var/lib/sbctl/keys/db/db.key; then
   skip "sbctl keys (already created)"
 else
   if sudo sbctl create-keys; then
