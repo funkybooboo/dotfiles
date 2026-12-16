@@ -35,7 +35,8 @@ repeat counts, wherever it fits on this axis:
    prose.
 2. **Can't be written.** Types, invariants, schemas parsed at the
    boundary, exhaustive matching, illegal states unrepresentable.
-   (craft rules 1-5; read `craft/references/<lang>.md` for the
+   (rules 1-5 in `craft/references/rules.md`; read
+   `craft/references/<lang>.md` for the
    language's enforcement or substitute.)
 3. **Fires without being asked.** Static analysis, dynamic analysis,
    lint whose error names the replacement, runtime checks, assertions,
@@ -65,8 +66,9 @@ change.
    the output into classes at two-plus occurrences, then run the
    reflex per class.
 
-Report: each class with its evidence, the mechanism chosen, and why
-every less skippable one didn't work.
+Report: each class with its evidence, the mechanism chosen, why
+every less skippable one didn't work, and the user-visible behavior
+the class breaks.
 
 ## The ledger
 
