@@ -35,7 +35,6 @@ project repos, NAS sync.
 - [Contents](docs/contents.md) -- repository layout and the scripts it ships
 - [Secrets](docs/secrets.md) -- vault, `secretmgr`, what never lands in git
 - [NAS and gaming](docs/nas_and_gaming.md) -- sync timers, Steam and Proton
-- [Sibling repo](docs/sibling_repo.md) -- the work machine, what diverges on purpose, and `dotfiles-drift`
 
 ## License
 
