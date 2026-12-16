@@ -99,6 +99,7 @@ _lw_import_key() {
   # Not fatal: gpg auto-key-retrieve may fetch it at verify time; the verify
   # step reports for real.
   warn "could not refresh LibreWolf GPG key -- verify step will report"
+  _add_warning "librewolf GPG key refresh failed (network); the verify step's result governs -- informational unless verify also fails"
   return 0
 }
 

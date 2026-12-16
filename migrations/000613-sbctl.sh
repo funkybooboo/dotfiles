@@ -89,7 +89,7 @@ rm -f "$_efi_list"
 info "sbctl verify:"
 sudo sbctl verify 2>/dev/null | sed 's/^/    /' || true
 
-_unsigned=$(sudo sbctl verify 2>/dev/null | grep -c 'is not signed')
+_unsigned=$(sudo sbctl verify 2>/dev/null | grep -c 'is not signed' || true)
 if [[ "${_unsigned:-0}" -eq 0 ]]; then
   ok "every boot-critical EFI binary signed"
 else

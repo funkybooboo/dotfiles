@@ -25,12 +25,24 @@ section "homelab maintenance"
 
 REPO="$HOME/Projects/homelab"
 
+# The tool's stderr is CAPTURED and scanned: ansible on python 3.14 emits a
+# DSA CryptographyDeprecationWarning on import (observed 2026-12-15 -- an
+# upstream ansible-core condition, printed once per invocation, previously
+# living only in scrollback). Any Warning/Deprecation/Error line lands in
+# the summary instead; the exit code alone never tells the whole story
+# (the 000600 lesson, applied to the maintenance tooling).
 if [[ -f "$REPO/ansible/requirements.yml" ]]; then
-    if ansible-galaxy collection install -r "$REPO/ansible/requirements.yml"; then
+    _galaxy_err="$(mktemp)"
+    if ansible-galaxy collection install -r "$REPO/ansible/requirements.yml" 2>"$_galaxy_err"; then
+        _galaxy_noise=$(grep -iE "warning|deprecat|error" "$_galaxy_err" | head -2)
+        if [[ -n "$_galaxy_noise" ]]; then
+            _add_warning "ansible-galaxy emitted tool warnings: ${_galaxy_noise}"
+        fi
         ok "collections from $REPO/ansible/requirements.yml"
     else
         _add_warning "ansible-galaxy install from the homelab repo failed"
     fi
+    rm -f "$_galaxy_err"
 else
     warn "homelab repo not found at $REPO"
     if ansible-galaxy collection install community.proxmox ansible.posix community.general oxlorg.opnsense; then
