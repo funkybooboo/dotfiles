@@ -724,3 +724,10 @@ but stays inert until the operator trips firmware Setup Mode and runs
 `sbctl enroll-keys -m`. There is no deferred software: the fleet-lockdown
 block (USBGuard 000608, OpenSnitch 000609, AIDE 000610, notifier 000611,
 `sec` 000612, sbctl staging 000613) is deployed and live.
+
+## Rule ledger
+
+| rule | enforcer | proof |
+|---|---|---|
+| the docs agree with the migration tree: stated count matches disk, relative links resolve, migration numbers are unique | tools/lint.sh docs-drift checks | 6a001c0 |
+| every migration the docs reference exists (no phantoms), and every migration in the tree is documented | tools/lint.sh docs-truth scans | 6a001c0 |
