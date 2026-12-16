@@ -1,23 +1,26 @@
 ---
-name: coding-rules
+name: craft
 description: >
-  The operator's coding doctrine: naming and style conventions plus the
-  general programming rules -- Rust's correctness discipline generalized to
-  all languages. Style: snake_case
+  The operator's coding and testing doctrine: naming, style, types,
+  invariants, error paths, and the discipline for fixing, verifying, and
+  building -- Rust's correctness discipline generalized to all languages.
+  Style: snake_case
   variables, camelCase verb functions, PascalCase types, ALL_CAPS
   constants, 4-space indent, explicit types, max 3 nesting levels, SRP,
   DRY/KISS/YAGNI. Rules: make illegal states unrepresentable, parse don't
   validate, newtype distinct meanings, immutability by default, errors as
   values, Option over null, exhaustive matching, no hidden state machines,
-  channels over shared memory, localized unsafe, compiler as collaborator,
-  fearless refactoring. Per-language idioms and substitutes in
-  references/<language>.md (Rust, Go, Python, TypeScript, Java, C, Bash,
-  Zig, C#, Kotlin, Swift, SQL, Haskell). Defaults for the operator's
-  own projects; existing project style guides and norms override them
-  where the operator is not the owner. Use when writing or reviewing any
-  code. Triggers: writing code, code review, naming, style, design a type,
+  quick fixes are harmful, prove work against the real artifact, build
+  rerunnable tools for non-trivial work, why-only comments. Per-language
+  idioms and substitutes in references/<language>.md; testing doctrine in
+  references/testing.md. Defaults for the operator's own projects; existing
+  project style guides and norms override them where the operator is not
+  the owner. Use when writing or reviewing any code or test, or when fixing
+  a bug. Triggers: writing code, code review, naming, style, design a type,
   model data, error handling strategy, state machine, enum vs booleans,
-  newtype, RAII, exhaustive switch, refactor.
+  newtype, RAII, exhaustive switch, refactor, debugging, quick fix, root
+  cause, verification, build a tool or script, comments, writing tests, test
+  review, flaky tests, coverage.
 ---
 
 # Programming rules
@@ -33,6 +36,10 @@ here as 1-27.
 The unifying theme: **push correctness as early in the pipeline as you can**
 -- from production incident to test to type error to "won't compile." Rust's
 actual gift is that it makes the last category cheap.
+
+Read `references/<language>.md` for your language before writing or
+reviewing code in it, and `references/testing.md` when writing, changing,
+or keeping a test.
 
 ## Scope and precedence
 
@@ -148,6 +155,18 @@ the deliberate act.)
 26. **Fearless refactoring is the actual payoff.** All of the above exist so that changing a type ripples correctly through the codebase. If your language can't do that, the compensating discipline is a strong test suite at every seam.
 
 27. **Zero-cost abstraction.** Don't pay at runtime for what the compiler can resolve at build time -- but more importantly, don't let "it's just an abstraction" excuse a slow design.
+
+## Fixing, verifying, and building
+
+28. **Quick fixes are considered harmful.** A patch at the symptom hides the class. Trace each defect to the first place the system went wrong and fix it there; ask why until the answer is a wrong decision in the code. A guard, retry, swallowed error, or clamped value is a fix only when the state it handles is legitimate -- otherwise it hides the bug. Then fix the pattern, not the instance: every place with the same fault.
+
+29. **Prove it works.** Verify against the real artifact: run the feature, read the actual value, inspect the diff. "It compiles," self-reports, file mtimes, and cached output do not count. When a check fails, suspect the observation method before the system. Script the check when you can -- a deterministic script that reruns the comparison beats a one-time look.
+
+30. **Build the lever.** For non-trivial repeated work (a sweep, migration, bulk edit, recurring check), build the committed, rerunnable tool that does or proves it -- codemod, script, generator -- instead of doing it by hand. The bar is triviality, not repetition: skip the tool only for a couple of obvious edits. Do the first unit by hand, build the tool, prove it by rerunning on that unit, commit it. The tool is the artifact a reviewer reruns.
+
+31. **Sequence verifiable units.** Break multi-step work into small units that each end in a check, and do not advance until the current one is green. Deliver in the order that proves the work: the failing test first, then the fix; the deletion before the reshape; the baseline before the treatment.
+
+32. **Comments are why-only.** Narration, justification, and notes-to-future-agents are the same defect class as unsolicited markdown files: they go stale and enforce nothing. Delete them; let the code carry what they said (rule 5). A comment survives only when it states a non-obvious why -- a `// SAFETY:` invariant, a workaround with its reason and expiry. If the fix is structural, use only the structural fix; the comment is the symptom.
 
 ## What doesn't generalize, honestly
 

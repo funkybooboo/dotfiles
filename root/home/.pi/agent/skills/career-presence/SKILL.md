@@ -60,7 +60,7 @@ has its purpose); facts may not.
 
 - Prose register, tone, and drafting discipline -> the communication skill
   owns it; this skill owns WHERE text goes and WHAT it must contain.
-- Code/build edits inside the repos -> coding-rules.
+- Code/build edits inside the repos -> craft.
 - LinkedIn browser mechanics and the edit-form field map ->
   references/linkedin.md.
 - What a fact IS -> references/facts.md; when in doubt, ask the operator.

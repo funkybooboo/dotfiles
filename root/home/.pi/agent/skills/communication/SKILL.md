@@ -7,8 +7,8 @@ description: >
   comments, error and log text, test names. Covers agent-to-user reporting,
   messages written for colleagues on the user's behalf, and third-party
   outbound text. Owns the craft of the message, not the substance of the
-  work: code review substance defers to coding-rules, test quality to
-  testing-philosophy. Triggers: drafting prose, status update, progress
+  work: code review substance defers to craft, test quality to
+  craft/references/testing.md. Triggers: drafting prose, status update, progress
   report, blocked, escalation, bad news, handoff, PR description, commit
   message, review comment, issue or bug report, changelog, ADR, code comment,
   error message, log message, test name, saying no, apology. Not for
@@ -26,12 +26,12 @@ question. If they have to ask, the writing failed, not the task.
 This skill owns the *craft* of messages: structure, register, honesty of
 claims, draft discipline. The *substance* of the work belongs elsewhere:
 
-- Code review substance (correctness, design, style): the `coding-rules`
+- Code review substance (correctness, design, style): the `craft`
   skill decides what to say; this skill decides how to say it. When
   reviewing code, apply both.
-- Test quality and structure: defer to `testing-philosophy`.
+- Test quality and structure: defer to `craft/references/testing.md`.
 - Any project's own conventions, CONTRIBUTING.md, or maintainer etiquette:
-  those override this skill, the same way coding-rules defers to a project's
+  those override this skill, the same way craft defers to a project's
   style.
 
 Excluded entirely: one-word acknowledgements, bare code blocks, anything
