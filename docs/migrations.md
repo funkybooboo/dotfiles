@@ -8,54 +8,567 @@ What migrate.sh and setup.sh each own, and how the migrations they run are organ
 your repos, secrets, or containers. First run installs everything; re-running
 upgrades all software to upstream-latest:
 
-- `pacman -Syu` (system update)
-- `nix profile upgrade --all` (nix packages)
-- `mise upgrade` (language runtimes)
-- `flatpak update` (flatpak apps)
-- Proton Drive manifest roll-forward
-- `000600` roll-forward: mise upgrade, nix profile upgrade --all, pi update,
-  tldr cache refresh
+- `pacman -Syu` (system update; 000001 at the top, 000600 as the roll-forward home)
+- `nix flake update` + `nix profile upgrade --all` + `nix upgrade-nix` (000600)
+- `mise upgrade` (language runtimes; 000600)
+- `flatpak update` (000301) and the Proton Drive manifest roll-forward (000551)
+- nvim plugins + mason registry (000616), pi update and tldr/fzf cache refresh (000600)
 
 **`setup.sh`** -- personal/environment management. Run after reboot (needs
 browser + network). First run: Proton Pass login, Tailscale auth, NAS rsync
 password, `secretmgr bootstrap`, SSH/GPG agent setup, GitHub SSH verification,
 clone personal repos into `~/Projects`. Re-running: updates `~/Projects` repos,
-syncs GitHub forks with upstream, rolls `sources/*` submodules forward and
-rebuilds them, refreshes running Podman container images.
+syncs GitHub forks with upstream, rolls `sources/*` submodules to
+upstream-latest (no builds -- trees consumed in place are fresh immediately,
+installed binaries converge on the next `migrate.sh` run; see
+[Sources as git submodules](#sources-as-git-submodules)), and refreshes
+running Podman container images.
 
 ## Migrations
 
-169 migrations grouped by concern. `ls migrations/` for the full list.
+179 migrations grouped by concern; every one is listed under its range below.
+`ls migrations/` for the raw list. The notes are the doc of record: a
+migration that is not listed here does not exist as far as the docs are
+concerned, and `tools/lint.sh` enforces exactly that (count, phantom
+references, coverage).
 
 | Range | Concern |
 |-------|---------|
-| `000001`-`000083` | System, bootloader, kernels, nix, AppArmor, security (000040 hardened+LTS kernels; 000041 stock `linux` kernel as a gaming/Steam boot option -- the hardened LSM cmdline from 000051 breaks Steam's game<->client IPC pipe on this hardware, so the stock entry is added with a clean cmdline to replicate the omarchy environment; 000012 graphical-session-keeper -- a no-op BindsTo= oneshot that holds graphical-session.target up and sweeps retired user units, because the stock target is StopWhenUnneeded=yes + RefuseManualStart=yes and was held up only by hypr-wallpaper.service's BindsTo= side effect until quickshell retired it: the daemon-reload that landed while the deleted unit's enabled symlink still dangled stopped the whole graphical session mid-migrate, taking the terminal running migrate.sh with it; android device support has a dedicated migration set) |
-| `000100`-`000109` | Shell & editors |
-| `000200`-`000239` | Dev tools (one migration per package -- split from former 000210-cli-utilities grab-bag; 000231-texlive bundles the TeX Live scheme metapackages as one ecosystem; 000232-smb bundles gvfs-smb+smbclient+cifs-utils as one SMB ecosystem; 000233-exercism the exercism CLI for exercism.nvim; 000234-codecrafters the codecrafters CLI; 000235-yazi the terminal file manager; 000236-worktrunk the `wt` git-worktree CLI for parallel AI agents, incl. its fish shell integration so `wt switch` can cd; 000237-herdr the agent multiplexer that keeps coding-agent terminals running across detach and reconnect -- nix flake, since Arch has no official package and AUR is excluded by policy; on `$mod+CTRL+Return`, keymap is a tmux-parity port from omarchy (`C-Space` prefix, splits/tabs/workspaces matching tmux.conf), runs from a `herdr.service` user unit instead of being daemonized into the spawning terminal's cgroup, plus the `hdl`/`hdlm`/`hsl` fish layout builders; 000239-presenterm the terminal slideshow tool, tier 1 since extra carries the same 0.16.1 the work repo gets from nixpkgs) |
-| `000240` | Mason LSP toolchains (erlang rebar3 opam ocaml ruby, pacman extra): the nvim language specs ensure_install the mason packages erlang-ls/ocaml-lsp/rubocop/ruby-lsp, but their recipes need system toolchains that were never installed -- erlang-ls builds via `rebar3 escriptize`, ocaml-lsp is pkg:opam (mason assumes an EXISTING opam root + default switch; the migration bootstraps ocaml-system so no compiler build, --disable-sandboxing fallback for the hardened kernel), ruby-lsp/rubocop are pkg:gem. Before this, mason v2 re-attempted all four at EVERY nvim startup and failed (4 errors per session); the migration also runs the headless :MasonInstall wait-loop (000604's pattern) so the packages land during migrate instead of churning |
-| `000300`-`000329` | Desktop, Hyprland, browsers (firefox + ungoogled-chromium via pacman/nix respectively, brave via nix, librewolf + mullvad-browser via upstream release assets -- one migration per browser: 000303-firefox, 000309-ungoogled-chromium (nix since Arch's repos don't carry it [AUR-only, excluded], Flathub doesn't either, and upstream's portable-linux assets run weeks stale with no checksums; same upstream release as Arch's chromium, so the profile, binary name and WM class carried over unchanged; a ~/.local/bin/chromium wrapper restores the flags-file handling nixpkgs' wrapper lacks; 2026-12-14 a tracked ~/.local/share/applications/chromium-browser.desktop override pins Exec to the wrapper's absolute path -- the nix entry's bare Exec=chromium resolved against the Hyprland session PATH, where the nix profile bin precedes ~/.local/bin (env.lua only appends the latter), so launcher starts silently skipped the flags file entirely, found via 000606's CWS enablement not applying), 000313-brave, 000307-librewolf (latest-tracking since 2026-11-27: every run resolves the newest bsys6 release via the Gitea API and installs it when it differs from /opt/librewolf/application.ini -- the GE-Proton roll-forward pattern, replacing the old 153.0-3 pin that sat eight releases stale), 000308-mullvad-browser (latest-tracking: every run resolves the newest GitHub release and installs it when it differs from the installed application.ini -- the librewolf/GE-Proton roll-forward pattern); ladybird via a dev-driven from-source build, 000329 -- the alpha ships only apt/rpm/flatpak/dmg (nothing Arch can consume), flatpak was declined, and nix cannot host the fix-and-drive workflow even though nixpkgs' ladybird binary-cache-hits at our pin (dry-run verified; a sandboxed derivation rebuilt from scratch is the opposite of an incremental dev loop), so from source it remains, now the homelab pattern: the tree is operator-owned at ~/Projects/ladybird, migrations provide only deps + the ladybird-dev helper (which owns the build and its traps: the rust pin, the JOB_POOLS patch, vcpkg libs into ~/.local/lib, the 16/2 job caps), and the old fetch+reset+rebuild-on-migrate auto-roll was removed because resetting the tree discarded local fixes -- the browser is daily-driven from the dev tree (fix -> drive -> PR, fork synced by setup.sh 10a; installs into ~/.local, .desktop included, never /usr)), LibreWolf tracked settings + webapps (000326 links a tracked user.js into the active profile -- discovered from profiles.ini [Install*] Default=, since profile names are machine-random and the legacy [Profile*] Default=1 marker can disagree; 000327 renders taskbar-tab webapp launcher templates with @PROFILE_DIR@ resolved to the local profile), audio, icon theme (000321 papirus-icon-theme), Hyprland hyprlang->Lua config migration (000322), espanso text expander (000325 -- Wayland build via nix, since Arch has no official package and upstream ships only a Debian .deb; needs the input group + a uinput udev rule for its EVDEV backend); quickshell (000328 -- the whole shell in one QML config: bar, tray, tooltips, notifications, wallpaper, application launcher, clipboard picker, window switcher and the volume/brightness keys, replacing waybar, mako, hyprlauncher, hyprpaper and a dozen shell scripts. hypridle and hyprlock are deliberately kept -- they have no bar overlap, and hypridle is also the logind bridge that locks on suspend, which quickshell cannot be. The `root/home/.config/quickshell/` tree matches the work repo's apart from the wallpaper filename and the Network button's command (impala here, nmtui there -- the same NetworkManager daemon either way, 000402), so only the migration differs otherwise: pacman here, a source build there. Interrogate the running shell with `quickshell ipc call shell status`) |
-| `000400`-`000420` | System services: power, bluetooth, network, ssh, firewall, btrfs, Vulkan drivers (000402 NetworkManager with iwd as the wifi backend, so impala (000562) manages wifi and saved /var/lib/iwd networks keep connecting; systemd-networkd and its deployed .network files are retired here; 000409, host 64-bit + 32-bit graphics stack: 64-bit for mpv/ffmpeg/GTK4/libplacebo, 32-bit required by pacman steam + Proton; enables [multilib], runs before 000510; 000411 earlyoom tuning -- after the stock args let earlyoom execute the whole user session in kill-waves under test-stack memory pressure (68/139/169 kills over 2026-11-04..06, each wave ending in a reboot), the session shell (bar, terminal, audio, portals, agents) is --avoid'ed, root-owned processes are --ignore-root-user'ed, and the previously untracked zram0 conf doubles 4G -> 8G) |
-| `000500`-`000591` | Apps: VPN, Tailscale, Proton Pass, Proton Drive, NAS sync, games, lazycsv, Ollama, caligula, Minecraft, rpi-imager, Discord, HandBrake, gcx (Grafana CLI), Bottles (Wine/flatpak), OrcaSlicer (native-linux slicer, replaces Windows-only Creality Slicer), OpenSCAD (coded 3D CAD modeller, pairs with OrcaSlicer for design-then-slice), LocalSend (cross-platform AirDrop-alternative LAN file sharing, flatpak; the nix package core-dumps here -- its Flutter binary dlopens the system libEGL.so.1 inside a nix-glibc process, and the GL mismatch kills eglGetPlatformDisplayEXT at startup, so flathub's GL-sandboxed build is the tier that works; also allows inbound 53317/tcp+udp through UFW (000405) so receiving works), VS Code (Microsoft editor, nix flake), mupdf (lightweight PDF/XPS/EPUB viewer; ships mupdf.desktop so the pre-existing application/epub+zip default resolves), opencode (SST terminal AI coding agent, nix flake; free models available via OpenRouter free tier / Google AI Studio, no API key required), Heroic Games Launcher (Epic/GOG/Amazon game launcher, flatpak, downloads its own Wine-GE/Proton-GE runners), GE-Proton (GloriousEggroll's custom Proton build for the native pacman Steam; Tier 2 upstream release tarball, sha512-verified, extracted into ~/.steam/steam/compatibilitytools.d and rolled forward to upstream-latest on each run; older versions are kept so per-game tool pins keep working), gamescope (Valve's nested gaming micro-compositor from the Steam Deck; pacman; frame limiting, integer scaling, HDR; runs as a Wayland client window under Hyprland, e.g. `gamescope -f -W 1920 -H 1080 -- steam -tenfoot`), gamemode (Feral GameMode, pacman; gamemoderun wrapper in Steam launch options requests CPU/GPU perf modes for any game incl. Proton; D-Bus activated, no service; pairs with gamescope in launch options, install order 000579 -> 000580), steam launch options audit (000581: read-only per-migrate reminder listing installed games whose localconfig.vdf LaunchOptions are missing or lack the gamescope/gamemoderun wrapper, plus PROTON_LOG leftovers; Steam does not sync launch options between machines, so every run is the reminder), KiCad (electronic schematic and PCB design suite, pacman; kicad-library bundles the symbol/footprint/template libraries alongside, a separate package kicad does not depend on), Digital (hneemann's digital logic designer and circuit simulator, nix flake since Arch carries no package; pure Java/Swing so no nix-on-Arch GL mismatch; pairs with KiCad as design-then-lay-out for digital electronics), Xournal++ (handwriting/annotation app, pacman; pairs with the Wacom Intuos S tablet, whose runtime needs no package: the kernel hid-wacom driver + libinput expose it and the reboot into a current kernel is what actually brings it up -- a stale booted kernel whose module tree the linux-hardened upgrade deleted binds the tablet to hid-generic with no input node at all), Wacom tablet runtime (000586: python-evdev plus two repo-owned daemons started by autostart.lua -- hypr-tablet-follow maps the pen to the focused monitor by atomically rewriting the machine-local tablet.lua, which Hyprland's config file-watcher reloads, since the tablet output is static config; hypr-tablet-buttons reads ONLY the pad evdev node matched by name -- stylus and pad share one USB id, which is why keyd was rejected: it grabs by id and its docs call mouse support experimental -- and injects the ExpressKey macros undo/redo/save/eraser through uinput via the 000325 udev rule, since Hyprland 0.56.2 has no tablet-button binds and input-remapper is AUR-only; the 2026-11-27 ghostty crash extended it twice: the pad is now ALSO hidden from libinput by a deployed udev rule -- Wayland zwp_tablet_pad events are delivered by GTK4 to every session app built with each app's keyboard-focus surface, NULL in any unfocused app, and gdk_surface_handle_event derefs it unguarded, so one ExpressKey press segfaulted every unfocused GTK4 app incl. all ghostty terminals at once (GTK #8298, unfixed in 4.24.2; the rule is safe because no Wayland client ever consumed pad events usefully -- the daemon reads the raw evdev node, unaffected) -- and the focus guard became a per-app FOCUS_MAP: Xournal++ keeps undo/redo/save/eraser, LibreWolf gets the Excalidraw set (undo/redo, hold-space-pan, pencil), since the hosted excalidraw instance is a taskbar tab inside LibreWolf and the class is the browser's, not the tab's) + desktop apps split one-per-package from former 000530-desktop-apps grab-bag, Weasis (000587: DICOM medical image viewer, flatpak; opens DICOMDIR imaging discs VLC cannot, rolled forward by 000301), nfs-utils (000588: NFS client mount helpers, pacman; util-linux 2.41+ has a native NFS mount path that fails without /sbin/mount.nfs with "fsconfig() failed: NFS: mount program didn't pass remote address" -- first hit running the homelab legacy extraction's read-only pulls from the truenas exports), ansible (000589: the homelab IaC engine, pacman; drives the PVE cluster declaratively from ~/Projects/homelab -- make converge/update/verify), homelab maintenance tooling (000590: the ansible collections -- community.proxmox, ansible.posix, community.general, oxlorg.opnsense -- so a fresh machine can run the homelab maintenance loop after cloning the repo; installs from the repo's ansible/requirements.yml when present, else the known set; the loop's secrets stay the operator's: local/*.env is never machine-migrated), homelab watch (000591: off-cluster node-down watcher -> the ntfy homelab topic; debbie pings the 4 x86 nodes every 5 min via a systemd USER timer + lingering and pushes state changes to the phone -- born from framework vanish event #3; interim OPS-8 wiring until prometheus alert rules land) |
-| `000600` | Runtime roll-forward: pacman system upgrade (the roll-forward policy home -- install_pacman only installs-missing, so the full package upgrade lives here), mise runtimes, nix profile + nix itself (upgrade-nix), pi, tldr |
-| `000601` | Browser media codecs (gst-libav -- Firefox-family browsers reach H.264 + AAC decode through the system GStreamer set, which is incomplete without it; found via the jellyfin web console's VideoCodecNotSupported + manifestIncompatibleCodecsError trail. LibreWolf upstream builds ship without the patented codec decoders regardless -- media playback belongs to a codec-capable browser) |
-| `000603` | LibreWolf policies.json with ensure-semantics: the operator's curated posture (AI controls blocked, telemetry dead, HTTPS-only) was UNTRACKED and 000307's roll helper destroys the whole /opt/librewolf tree on every update -- this migration pins the content by sha256 and rewrites on drift, self-healing after rolls (runs after 000307 lexicographically in the same pass) |
-| `000604` | Mason venv self-heal: nvim's pip-based Mason packages (debugpy, clang-format, sqlfluff, sqlfmt, yamllint) live in venvs built from whatever `python3` resolves to (mise's python/latest on this fleet); when mise upgrades/prunes that version every venv dies and DAP exits 1 (observed 2026-12-10, mise pruned 3.14.7). Every run compares each venv's pyvenv.cfg major.minor against the interpreter it actually runs; on mismatch it clears the package dirs + dangling bin/ symlinks and reinstalls via headless `:MasonInstall` that WAITS for every install to close (quitting nvim mid-install aborts it, and mason v2 re-attempts all missing ensure_installed packages at every startup -- a killed install just becomes the next session's churn) |
-| `000605` | Scanner support (Canon CanoScan LiDE 300): sane + simple-scan, pacman extra. sane ships the pixma backend (LiDE 300 = USB 04a9:1913, no vendor Linux driver exists) and the udev uaccess rules that grant the seat session the device node -- no group edits. Workflow is scan-to-PDF then drop into the homelab paperless-ngx consume folder; paperless OCRs server-side, so no local OCR stack. First-use check: `scanimage -L` must list `pixma:04A9:1913` before any GUI; 300 dpi before the first scan |
-| `000606` | Playwright MCP (extension mode) enablement: ungoogled-chromium cannot use the Chrome Web Store by design, but the playwright MCP `--extension` flow needs the CWS-distributed Playwright Extension -- so this latest-tracks NeverDecaf's chromium-web-store extension (the standard ungoogled CWS enabler; GitHub API, 000307's roll-forward pattern; crx downloaded, CRX3 header stripped, unpacked) into ~/.local/share/chromium-extensions/chromium-web-store, where the tracked chromium-flags.conf loads it via --load-extension (verified live: its service worker registers; only branded Chrome removed that flag, v137) plus --extension-mime-request-handling=always-prompt-for-install, and creates ~/.config/playwright-mcp (0700) for the operator's extension token. The pi side is tracked files: mcp.json gained the playwright server (npx @playwright/mcp@latest --extension, exposure direct) and 000206's link_tree carries it + the linkedin-profile skill. Manual remainder (browser-side, never declarative): one-click "Add to Chrome" of the Playwright Extension, LinkedIn sign-in, optional token file |
-| `000602` | Retired software: minecraft launcher + weasis + android-udev/adbusers removed idempotently (operator demand audit 2026-11-27; data preserved -- minecraft worlds, flatpak app data; install migrations deleted from the tree, recoverable in git) |
-| `000607` | pi-agent memory backup: ~/.pi/agent/memory.json is ~500 accumulated distilled facts and unbacked machine-local state; sync-pi-memory pushes a one-way dated snapshot (newest 30 kept) to /mnt/truenas/nate/PiAgent daily via a user timer. Deliberately not the shared sync-to-nas lib -- that is a bidirectional mirror with --delete + seed semantics, wrong for an irreplaceable single file; this is strictly local -> NAS, never pulled back, never deleted by mirror logic |
-| `000608` | USBGuard device authorization (fleet lockdown): block-by-default, with the initial ruleset generated from every device attached at first run (the WD19 dock chain, keyboard, tablet, scanner, fingerprint reader) BEFORE the service starts -- an empty policy refuses to enable; never regenerated over the operator's curated rules.conf (machine-local by design -- the reproducible part is the tracked daemon conf + the generator); TWO live-caught traps, 2026-12-15: the package SHIPS AN EMPTY rules.conf (tmpfiles-armed at install), so only a non-empty file (test -s) may read as curated -- existence alone would arm the daemon on an empty block-default policy, every device dark; and AuditBackend accepts exactly FileAudit|LinuxAudit (man 5), never "auditd", which aborts startup. Rescue hatch in the conf header: systemd.mask=usbguard-daemon.service on the kernel cmdline boots with USBGuard inert |
-| `000609` | OpenSnitch application firewall (fleet lockdown): the tracked daemon config is the upstream package file with exactly ONE key flipped (DefaultAction deny -- strict from day one, the operator's call); InterceptUnknown stays false deliberately (true prompts kernel-originated traffic like the NFS automount, and with no UI connected the prompt times out into a deny); 11 seeded rules cover the pre-login no-UI window (dhcp/dns/ntp/tailscaled) plus pacman/ssh/mount.nfs and the ntfy alert path; QueueBypass stays true so a dead daemon fails open; opensnitch-ui rides the Hyprland autostart |
-| `000610` | AIDE file integrity baseline (fleet lockdown): aide via the nix tier (Arch dropped aide to AUR-only), v0.19 database_in syntax; the root system unit runs the nix-profile binary because only root can read /boot and /root; baseline taken in-migration after 000608/000609 deploy their configs, timer armed only when the db exists; check failures alert the phone via an OnFailure ntfy unit, which 000609's curl rule permits. Same-block tracked-file edits: auditd persistence/dropper rules (000082 redeploys) and sysctl micro-adds (000070 redeploys) |
-| `000611` | USBGuard notification leg (fleet lockdown): usbguard-notifier via the nix tier -- upstream USBGuard has NO GUI (the official Qt applet was removed; both wiki substitutes are AUR-only, excluded by policy, and nixpkgs carries the maintained notifier). A login-time user daemon turns device events into desktop notifications through the session's notification host (quickshell), watching the system daemon over IPC (wheel-allowed, no sudo); the fish function `usb` is the CLI workflow in one word (list devices, name the blocked, print the approve command). Gate: a new USB device pops a notification, `usb` shows it, one allow-device --permanent blesses it |
-| `000612` | The `sec` one-screen security snapshot (fleet lockdown): every layer's live state on one unprivileged screen -- kernel + Secure Boot, the sysctl pins (drift-checks each against its pinned value), ufw, usbguard policy + notifier, opensnitch, auditd, the aide and rkhunter timers, the ntfy alert leg. Root-requiring checks (ausearch/auditctl/aide) move to a footer of hints so the command never prompts and works over ssh. Exit status 0/1/2 = all green / something down / unknown, so a bar module or timer can consume it later. Fail-soft: a component not yet installed reports absent, not error. Pairs with `usb` (USBGuard) and opensnitch-ui (the GUI) |
-| `000613` | Secure Boot staging (fleet lockdown's last step): installs sbctl, creates the keys once, signs AND REGISTERS (-s) every EFI binary the firmware loads -- fallback loaders, systemd-boot, every UKI -- so sbctl's pacman hook keeps them signed across kernel/bootloader updates. Signing is inert while SB is disabled; the two manual operator steps (firmware Setup Mode trip, then `sbctl enroll-keys -m`) are the only path to enabled, and the documented recovery is Clear-keys in firmware (no brick: the keys live in clearable EFI variables). aide.conf gained per-boot churn exclusions in the same pass (random-seed, .updated, ld.so.cache, gpg sockets, root caches -- reviewed after the first live check flagged only those; the malicious variants stay watched) |
-| `000614` | IPv4 preference for dual-stack destinations (/etc/gai.conf) + the nix substitution verdict: the Proton exit tunnel kills concurrent flows (parallel curl ranges die per-connection while single-stream completes the identical URL) AND its IPv6 path hangs outright. nix is the only parallel downloader in the house, so only its upgrades died. ALL local levers exhausted by experiment -- firewall exonerated (stopped-daemon test failed identically), IPv6 exonerated (v4-only still failed), the daemon exonerated (the exact failing nars prefetch cleanly through it), http-connections inert for substitution fetches, max-parallel nonexistent as a setting. Final verdict: the warning carries its cause on every run (000600 fix), affected packages stay pinned at working versions, and the real fix is router/tunnel work -- filed in the homelab issues register, network-block territory |
-| `000615` | erlang_ls built FOR mason, on the OTP it was made for: mason's erlang-ls pins tag 1.1.0, whose dep tree (katana_code 2.1.1, redbug) predates OTP 29's hard deprecations -- every install attempt died mid-build, editor and headless alike, with the real error only surfacing once the editor's recipe was reproduced by hand (rebar3 escriptize in a clean clone). Suppression whack-a-mole was abandoned at a semantic (unsuppressible) float-pattern error; the fix builds 1.1.0 with the flake-pinned beam27 rebar3 (OTP 27 toolchain) and places the escript in mason's own layout -- dir presence is what ensure_install checks, so the retries and the editor error stop. The escript then RUNS on system OTP 29 (BEAM forward-compat, live-verified). Standing rule: never click erlang-ls install in mason's UI -- the migration owns the package; a future registry bump past OTP-29 compat means delete the dir and hand it back to mason |
-| `000616` | nvim's own roll-forward legs, completing the four-layer update model: plugins (lazy.nvim, pinned by a NOW-TRACKED lazy-lock.json) + the mason tool registry (via the SYNCHRONOUS registry.refresh() API -- the :MasonUpdate command does not exist in a fresh headless instance, E492, because mason lazy-loads; and the registry.update callback API has a signature trap). lazy-lock.json + lazyvim.json are versioned real files with live symlinks, ADOPTING live content when fresher before linking (temp-rename writers replace symlinks, the herdr lesson). Lazy sync runs streamed and capped ('+Lazy! sync' +qa, the documented headless form), exit codes judged for real (piping nvim into tail once turned a command error into a false success). The lockfile diff is the changelog -- commit it as housekeeping. The disable-news-alert spec is DELETED: LazyVim's news alerts re-enabled, updates now announce their own breaking changes. erlang-ls stays safe: sync never touches mason packages, refresh never reinstalls |
-| `000617` | The erledigen tooling port, wired as machine state: git core.hooksPath -> .githooks so every commit cites its story (the commit-msg hook, the plain-bash form of erledigen's commitlint ADR-017); rides a migration because hooksPath is machine-local git config. The port's lint gate caught a real bug on its FIRST run: usbguard-notifier.service had StartLimitIntervalSec/StartLimitBurst in [Service] (systemd silently ignores unknown section keys -- the same class as the OnFailure lesson) -- the restart backstop never armed until the lint flagged it |
+| `000001`-`000082` | System, kernels, bootloader, security |
+| `000100`-`000109` | Shells and editors |
+| `000200`-`000240` | Dev tools, one migration per package |
+| `000300`-`000330` | Desktop, Hyprland, browsers, media |
+| `000400`-`000420` | System services |
+| `000500`-`000591` | Applications |
+| `000600`-`000617` | Roll-forward, self-healing, fleet lockdown, repo hooks |
 
 `sudo` is a preflight prerequisite (not installed by a migration).
+
+### System, kernels, bootloader, security (`000001`-`000082`)
+
+- `000001` system-update -- full system upgrade (`pacman -Syu`) at the top of
+  every run; system updates are pacman-only
+- `000010` base -- Arch base system packages
+- `000011` nix -- the nix package manager via the upstream installer, NOT the
+  Arch `extra/nix` package (see [Packages](packages.md))
+- `000012` graphical-session-keeper -- a no-op BindsTo= oneshot that holds
+  graphical-session.target up and sweeps retired user units, because the
+  stock target is StopWhenUnneeded=yes + RefuseManualStart=yes and was held
+  up only by hypr-wallpaper.service's BindsTo= side effect until quickshell
+  retired it: the daemon-reload that landed while the deleted unit's enabled
+  symlink still dangled stopped the whole graphical session mid-migrate,
+  taking the terminal running the migrations with it
+- `000020` bootloader -- Limine + efibootmgr. The boot config
+  (`/boot/limine/limine.conf`) is machine-local; `limine-mkinitcpio-hook` is
+  deliberately not installed (its `/etc/default/limine` layout is not this
+  machine's)
+- `000021` plymouth -- boot splash
+- `000022` greetd + `000023` greetd-config -- display manager + tuigreet
+  greeter; the config deploys tuigreet -> uwsm Hyprland + PAM
+- `000040` hardened-kernels -- `linux-hardened` + `linux-lts`
+- `000041` stock-kernel -- the stock `linux` kernel as a gaming/Steam boot
+  option: the hardened LSM cmdline from 000051 breaks Steam's game<->client
+  IPC pipe on this hardware, so the stock entry is added with a clean cmdline
+  to replicate the omarchy environment
+- `000050` apparmor + `000051` apparmor-cmdline -- AppArmor profiles, service,
+  and the `apparmor=1 lsm=...` kernel cmdline
+- `000070` kernel-hardening-sysctl -- kernel hardening sysctl pins (drift is
+  redeployed; `sec` checks each against its pinned value)
+- `000080` rkhunter -- rootkit scanner + config + timers
+- `000082` auditd -- the audit daemon + hardening rules (persistence/dropper
+  rules; redeploys when same-block tracked files change, per 000610)
+
+### Shells and editors (`000100`-`000109`)
+
+- `000100` bash -- bash shell dotfiles (no install; bash is in base)
+- `000101` fish -- fish shell + config + functions + set as login shell
+- `000102` starship -- cross-shell prompt
+- `000103` atuin -- shell history
+- `000104` tmux -- terminal multiplexer
+- `000105` bat -- cat clone with syntax highlighting
+- `000106` btop -- system monitor
+- `000107` ripgrep -- grep replacement + config
+- `000108` neovim -- Neovim + plugin tooling + config (the four-layer update
+  model: binary via pacman, config via git, plugins + mason registry via
+  000616)
+- `000109` vim -- vimrc only (no install; neovim reads it)
+
+### Dev tools, one migration per package (`000200`-`000240`)
+
+Split one-per-package from the former `000210` cli-utilities grab-bag (and,
+in the 000500 range, a former desktop-apps grab-bag); the grab-bag migrations
+themselves were deleted -- git history owns them.
+
+- `000200` git -- git + GitHub CLI + diff pagers + config + hooks
+- `000201` lazygit -- TUI for git
+- `000202` mise -- polyglot runtime manager (node, python, go, rust, ...)
+- `000203` python -- system Python + poetry + pythonrc
+- `000204` podman -- container runtime + docker/compose wrappers
+- `000205` fzf, `000207` fd, `000210` eza, `000211` dust, `000212` fastfetch,
+  `000213` jq, `000215` zoxide, `000216` tree, `000220` ncdu,
+  `000221` inotify-tools, `000222` ast-grep, `000226` gum -- single pacman
+  packages, one migration each
+- `000206` pi-agent -- the pi coding agent (nix) + config (the tracked
+  `mcp.json` and its link_tree live here)
+- `000209` mermaid-cli -- `mmdc` for Snacks.image diagram rendering
+- `000214` wl-clipboard -- Wayland clipboard
+- `000217` tealdeer -- tldr client (cache refreshed by 000600)
+- `000218` unzip, `000219` rsync, `000223` 7zip, `000224` socat,
+  `000225` pandoc-cli, `000227` lazydocker, `000228` act -- pacman
+- `000229` tdf, `000230` timg -- PDF/TUI image viewers (nix flakes)
+- `000231` texlive -- the TeX Live scheme metapackages bundled as one
+  ecosystem (XeLaTeX, fonts, LaTeX extras) for document builds
+- `000232` smb -- gvfs-smb + smbclient + cifs-utils bundled as one SMB
+  ecosystem
+- `000233` exercism -- the exercism CLI (nix) for exercism.nvim
+- `000234` codecrafters -- the codecrafters CLI (nix)
+- `000235` yazi -- terminal file manager
+- `000236` worktrunk -- the `wt` git-worktree CLI for parallel AI agents,
+  incl. its fish shell integration so `wt switch` can cd
+- `000237` herdr -- the agent multiplexer that keeps coding-agent terminals
+  running across detach and reconnect -- nix flake, since Arch has no official
+  package and AUR is excluded by policy; on `$mod+CTRL+Return`, keymap is a
+  tmux-parity port from omarchy (`C-Space` prefix, splits/tabs/workspaces
+  matching tmux.conf), runs from a `herdr.service` user unit instead of being
+  daemonized into the spawning terminal's cgroup, plus the `hdl`/`hdlm`/`hsl`
+  fish layout builders
+- `000238` herdr-nvim -- nvim sidebar + agent annotations for herdr
+- `000239` presenterm -- terminal slideshow tool (tier 1 since extra carries
+  the same 0.16.1 the work repo gets from nixpkgs)
+- `000240` mason-lsp-toolchains -- system toolchains for Mason's
+  erlang/ocaml/ruby LSPs (erlang rebar3 opam ocaml ruby, pacman extra): the
+  nvim language specs ensure_install the mason packages
+  erlang-ls/ocaml-lsp/rubocop/ruby-lsp, but their recipes need system
+  toolchains that were never installed -- erlang-ls builds via
+  `rebar3 escriptize`, ocaml-lsp is pkg:opam (mason assumes an EXISTING opam
+  root + default switch; the migration bootstraps ocaml-system so no compiler
+  build, --disable-sandboxing fallback for the hardened kernel), ruby-lsp/
+  rubocop are pkg:gem. Before this, mason v2 re-attempted all four at EVERY
+  nvim startup and failed (4 errors per session); the migration also runs the
+  headless :MasonInstall wait-loop (000604's pattern) so the packages land
+  during migrate instead of churning
+
+### Desktop, Hyprland, browsers, media (`000300`-`000330`)
+
+- `000300` fonts -- Nerd Fonts + Noto + fontconfig
+- `000301` flatpak -- Flathub remote + the per-run `flatpak update`
+- `000302` ghostty -- terminal emulator
+- `000303` firefox -- pacman
+- `000304` pipewire -- audio/video server + mixer + wiremix config
+- `000305` mpv -- media player + config + the lazymusic player (submodule,
+  loaded in place)
+- `000306` obs-studio -- screen recording/streaming
+- `000307` librewolf -- latest-tracking since 2026-11-27: every run resolves
+  the newest bsys6 release via the Gitea API and installs it when it differs
+  from /opt/librewolf/application.ini -- the GE-Proton roll-forward pattern,
+  replacing the old 153.0-3 pin that sat eight releases stale
+- `000308` mullvad-browser -- latest-tracking: every run resolves the newest
+  GitHub release and installs it when it differs from the installed
+  application.ini -- the librewolf/GE-Proton roll-forward pattern
+- `000309` chromium -- ungoogled-chromium via nix (Arch's repos don't carry
+  it [AUR-only, excluded], Flathub doesn't either, and upstream's
+  portable-linux assets run weeks stale with no checksums; same upstream
+  release as Arch's chromium, so the profile, binary name and WM class
+  carried over unchanged); a ~/.local/bin/chromium wrapper restores the
+  flags-file handling nixpkgs' wrapper lacks -- a tracked
+  ~/.local/share/applications/chromium-browser.desktop override pins Exec to
+  the wrapper's absolute path, because the nix entry's bare Exec=chromium
+  resolved against the Hyprland session PATH, where the nix profile bin
+  precedes ~/.local/bin (env.lua only appends the latter), so launcher starts
+  silently skipped the flags file entirely (found via 000606's CWS enablement
+  not applying)
+- `000310` hyprland -- the compositor + Wayland ecosystem + config + the
+  hypr-* scripts
+- `000313` brave -- nix flake
+- `000315` nwg-displays -- Wayland display/output manager
+- `000316` kvantum -- Qt theme engine + config
+- `000317` gtk-theme -- GTK 3/4 dark theme config + xsettingsd
+- `000318` kde-globals -- KDE global settings (Breeze Dark look)
+- `000319` xdg -- XDG user dirs + environment variables + mime apps (the
+  curated defaults seed a real file; see .gitignore for why mimeapps.list is
+  not tracked)
+- `000320` wayland-utilities -- screenshot/recording/wallpaper/keyboard utils
+- `000321` icon-theme -- papirus-icon-theme for consistent app icons
+- `000322` hyprland-lua -- the hyprlang->Lua config migration
+- `000325` espanso -- text expander, Wayland build via nix (Arch has no
+  official package and upstream ships only a Debian .deb; needs the input
+  group + a uinput udev rule for its EVDEV backend -- the same rule 000586's
+  ExpressKey injection rides)
+- `000326` librewolf-settings -- a tracked user.js linked into the active
+  profile, discovered from profiles.ini [Install*] Default=, since profile
+  names are machine-random and the legacy [Profile*] Default=1 marker can
+  disagree
+- `000327` librewolf-webapps -- taskbar-tab webapp launcher templates with
+  @PROFILE_DIR@ resolved to the local profile
+- `000328` quickshell -- the whole shell in one QML config: bar, tray,
+  tooltips, notifications, wallpaper, application launcher, clipboard
+  picker, window switcher and the volume/brightness keys, replacing waybar,
+  mako, hyprlauncher, hyprpaper and a dozen shell scripts. hypridle and
+  hyprlock are deliberately kept -- they have no bar overlap, and hypridle is
+  also the logind bridge that locks on suspend, which quickshell cannot be.
+  The `root/home/.config/quickshell/` tree matches the work repo's apart from
+  the wallpaper filename and the Network button's command (impala here, nmtui
+  there -- the same NetworkManager daemon either way, 000402). Interrogate
+  the running shell with `quickshell ipc call shell status`
+- `000329` ladybird -- dev-driven from-source build: the alpha ships only
+  apt/rpm/flatpak/dmg (nothing Arch can consume), flatpak was declined, and
+  nix cannot host the fix-and-drive workflow (a sandboxed derivation rebuilt
+  from scratch is the opposite of an incremental dev loop), so from source it
+  remains -- the tree is operator-owned at ~/Projects/ladybird, migrations
+  provide only deps + the ladybird-dev helper (which owns the build and its
+  traps: the rust pin, the JOB_POOLS patch, vcpkg libs into ~/.local/lib, the
+  16/2 job caps), and the old fetch+reset+rebuild-on-migrate auto-roll was
+  removed because resetting the tree discarded local fixes -- the browser is
+  daily-driven from the dev tree (fix -> drive -> PR, fork synced by setup.sh
+  10a; installs into ~/.local, .desktop included, never /usr)
+- `000330` notification-daemon -- keep quickshell as the notification server:
+  a deliberate no-op on Arch (there is no xfce4-notifyd package here), kept
+  in both repos so they do not diverge on intent. D-Bus name ownership is
+  first-come, and the xfce daemon has three ways back in (XDG autostart,
+  D-Bus activation, SystemdService), so the migration removes the package
+  where it exists and leaves user-scope tombstones (a Hidden=true autostart
+  override + a masked unit) that survive a reinstall
+
+### System services (`000400`-`000420`)
+
+- `000400` power-management -- power-profiles-daemon + brightnessctl + udev
+  rule + the battery-notify lib script
+- `000401` bluetooth -- bluez + bluez-utils
+- `000402` network -- NetworkManager with iwd as the wifi backend, so impala
+  (000562) manages wifi and saved /var/lib/iwd networks keep connecting;
+  systemd-networkd and its deployed .network files are retired here
+- `000403` ssh -- OpenSSH client + config + ssh-agent user service
+- `000404` gnupg -- GnuPG + pinentry + config
+- `000405` firewall -- UFW
+- `000406` btrfs -- btrfs tools + snapper configs + swappiness sysctl;
+  creates the `root` and `home` snapper configs and enables
+  `snapper-cleanup.timer` (see [Snapshots and restore](#snapshots-and-restore))
+- `000407` filesystem-tools -- DOS/exFAT utilities
+- `000408` system-utilities -- system service & maintenance utilities
+- `000409` vulkan-drivers -- host 64-bit + 32-bit graphics stack: 64-bit for
+  mpv/ffmpeg/GTK4/libplacebo, 32-bit required by pacman steam + Proton;
+  enables [multilib], runs before 000510
+- `000410` lsscsi -- SCSI device listing
+- `000411` earlyoom-tuning -- keep earlyoom from executing the user session:
+  after the stock args let earlyoom execute the whole user session in
+  kill-waves under test-stack memory pressure (68/139/169 kills over
+  2026-11-04..06, each wave ending in a reboot), the session shell (bar,
+  terminal, audio, portals, agents) is --avoid'ed, root-owned processes are
+  --ignore-root-user'ed, and the previously untracked zram0 conf doubles
+  4G -> 8G
+- `000420` personal-admin-scripts -- the admin/maintenance shell scripts
+  linked into ~/.local/bin and ~/.local/lib (see
+  [Contents](contents.md#scripts))
+
+### Applications (`000500`-`000591`)
+
+- `000500` calcure -- TUI calendar + config (the calendar-tui launcher runs it)
+- `000501` television -- TUI channel-switcher / launcher (now in extra/)
+- `000510` steam -- pacman
+- `000511` virtualization -- libvirt + virt-manager + QEMU + network config
+- `000520` proton-vpn -- Proton VPN CLI + GUI + the `vpn` wrapper script
+- `000521` globalprotect -- the OpenConnect VPN client for work
+- `000522` tailscale -- mesh VPN
+- `000523` proton-pass -- Proton Pass CLI + GUI + bash completions
+- `000524` secretmgr -- the secrets tool + config (see [Secrets](secrets.md))
+- `000525` nas-sync -- TrueNAS SMB sync units + helper scripts + timers (see
+  [NAS and gaming](nas_and_gaming.md))
+- `000526` monero -- Monero GUI wallet
+- `000540` lazycsv -- CSV viewer/editor (Rust TUI, built from the
+  sources/lazycsv submodule)
+- `000542` ollama -- local LLM runtime + model pulls
+- `000543` caligula -- disk imaging TUI
+- `000545` rpi-imager + `000546` rpi-imager-gui -- Raspberry Pi Imager + its
+  Wayland/XWayland root-access wrapper
+- `000547` discord -- chat client (official Arch repo)
+- `000551` proton-drive -- the official prebuilt CLI binary (no Arch or
+  Flatpak package exists; pinned-sha rolling-URL, rolled forward via
+  Proton's stable manifest on every run); `auth login` is deferred to
+  setup.sh
+- `000552` handbrake -- video transcoder (pacman; upstream release assets for
+  the flatpak-refusers -- see [Packages](packages.md))
+- `000553` gcx -- the Grafana CLI (official prebuilt binary, dual-arch)
+- `000554` thunar, `000555` evince, `000556` gnome-calculator,
+  `000557` gnome-disk-utility, `000558` gnome-keyring, `000559` imagemagick,
+  `000560` libreoffice-fresh, `000561` ghostscript -- desktop apps split
+  one-per-package from the former desktop-apps grab-bag
+- `000562` impala -- TUI wifi manager (the NetworkManager/iwd frontend)
+- `000563` blanket -- ambient noise
+- `000564` bluetui -- TUI bluetooth manager
+- `000565` signal-desktop, `000566` losslesscut (nix), `000567` cliamp (nix),
+  `000568` lazyjournal (nix), `000569` lazysql (nix) -- one per app
+- `000570` bottles -- Wine manager GUI for running Windows apps (flatpak)
+- `000571` orcaslicer -- native-linux 3D printer slicer (replaces the
+  Windows-only Creality Slicer; flatpak)
+- `000572` openscad -- programmers solid 3D CAD modeller (pacman; pairs with
+  OrcaSlicer for design-then-slice)
+- `000573` vscode -- the Microsoft editor (nix flake)
+- `000574` tesseract -- OCR engine
+- `000575` mupdf -- lightweight PDF/XPS/EPUB viewer; ships mupdf.desktop so
+  the pre-existing application/epub+zip default resolves
+- `000576` opencode -- SST terminal AI coding agent (nix flake; free models
+  available via OpenRouter free tier / Google AI Studio, no API key required)
+- `000577` heroicgameslauncher -- Epic/GOG/Amazon game launcher (flatpak;
+  downloads its own Wine-GE/Proton-GE runners)
+- `000578` proton-ge-custom -- GE-Proton, GloriousEggroll's custom Proton
+  build for the native pacman Steam; tier 2 upstream release tarball,
+  sha512-verified, extracted into ~/.steam/steam/compatibilitytools.d and
+  rolled forward to upstream-latest on each run; older versions are kept so
+  per-game tool pins keep working
+- `000579` gamescope -- Valve's nested gaming micro-compositor from the Steam
+  Deck (pacman; frame limiting, integer scaling, HDR; runs as a Wayland
+  client window under Hyprland, e.g. `gamescope -f -W 1920 -H 1080 -- steam
+  -tenfoot`)
+- `000580` gamemode -- Feral GameMode (pacman; gamemoderun wrapper in Steam
+  launch options requests CPU/GPU perf modes for any game incl. Proton;
+  D-Bus activated, no service; pairs with gamescope in launch options,
+  install order 000579 -> 000580)
+- `000581` steam-opts-audit -- read-only per-migrate reminder listing
+  installed games whose localconfig.vdf LaunchOptions are missing or lack
+  the gamescope/gamemoderun wrapper, plus PROTON_LOG leftovers; Steam does
+  not sync launch options between machines, so every run is the reminder
+- `000582` localsend -- cross-platform AirDrop-alternative LAN file sharing
+  (flatpak; the nix package core-dumps here -- its Flutter binary dlopens
+  the system libEGL.so.1 inside a nix-glibc process, and the GL mismatch
+  kills eglGetPlatformDisplayEXT at startup, so flathub's GL-sandboxed build
+  is the tier that works; also allows inbound 53317/tcp+udp through UFW
+  (000405) so receiving works)
+- `000583` kicad -- electronic schematic and PCB design suite (pacman;
+  kicad-library bundles the symbol/footprint/template libraries alongside, a
+  separate package kicad does not depend on)
+- `000584` digital -- hneemann's digital logic designer and circuit simulator
+  (nix flake since Arch carries no package; pure Java/Swing so no
+  nix-on-Arch GL mismatch; pairs with KiCad as design-then-lay-out for
+  digital electronics)
+- `000585` xournalpp -- handwriting/annotation app (pacman; pairs with the
+  Wacom Intuos S tablet, whose runtime needs no package: the kernel
+  hid-wacom driver + libinput expose it and the reboot into a current kernel
+  is what actually brings it up -- a stale booted kernel whose module tree
+  the linux-hardened upgrade deleted binds the tablet to hid-generic with no
+  input node at all)
+- `000586` wacom-tablet -- the tablet runtime: python-evdev plus two
+  repo-owned daemons started by autostart.lua -- hypr-tablet-follow maps
+  the pen to the focused monitor by atomically rewriting the machine-local
+  tablet.lua, which Hyprland's config file-watcher reloads, since the tablet
+  output is static config; hypr-tablet-buttons reads ONLY the pad evdev node
+  matched by name -- stylus and pad share one USB id, which is why keyd was
+  rejected: it grabs by id and its docs call mouse support experimental --
+  and injects the ExpressKey macros undo/redo/save/eraser through uinput via
+  the 000325 udev rule, since Hyprland 0.56.2 has no tablet-button binds and
+  input-remapper is AUR-only; the 2026-11-27 ghostty crash extended it
+  twice: the pad is now ALSO hidden from libinput by a deployed udev rule --
+  Wayland zwp_tablet_pad events are delivered by GTK4 to every session app
+  built with each app's keyboard-focus surface, NULL in any unfocused app,
+  and gdk_surface_handle_event derefs it unguarded, so one ExpressKey press
+  segfaulted every unfocused GTK4 app incl. all ghostty terminals at once
+  (GTK #8298, unfixed in 4.24.2; the rule is safe because no Wayland client
+  ever consumed pad events usefully -- the daemon reads the raw evdev node,
+  unaffected) -- and the focus guard became a per-app FOCUS_MAP: Xournal++
+  keeps undo/redo/save/eraser, LibreWolf gets the Excalidraw set
+  (undo/redo, hold-space-pan, pencil), since the hosted excalidraw instance
+  is a taskbar tab inside LibreWolf and the class is the browser's, not the
+  tab's
+- `000588` nfs-utils -- NFS client mount helpers (pacman; util-linux 2.41+
+  has a native NFS mount path that fails without /sbin/mount.nfs with
+  "fsconfig() failed: NFS: mount program didn't pass remote address" --
+  first hit running the homelab legacy extraction's read-only pulls from the
+  truenas exports)
+- `000589` ansible -- the homelab IaC engine (pacman; drives the PVE cluster
+  declaratively from ~/Projects/homelab -- make converge/update/verify)
+- `000590` homelab-maintenance -- the ansible collections
+  (community.proxmox, ansible.posix, community.general, oxlorg.opnsense) so
+  a fresh machine can run the homelab maintenance loop after cloning the
+  repo; installs from the repo's ansible/requirements.yml when present, else
+  the known set; the loop's secrets stay the operator's: local/*.env is never
+  machine-migrated
+- `000591` homelab-watch -- off-cluster node-down watcher -> the ntfy
+  homelab topic; debbie pings the 4 x86 nodes every 5 min via a systemd USER
+  timer + lingering and pushes state changes to the phone -- born from
+  framework vanish event #3; interim OPS-8 wiring until prometheus alert
+  rules land
+
+### Roll-forward, self-healing, fleet lockdown, repo hooks (`000600`-`000617`)
+
+- `000600` rollforward -- runtime roll-forward (runtimes + caches only):
+  pacman system upgrade (the roll-forward policy home -- install_pacman only
+  installs-missing, so the full package upgrade lives here), nix flake
+  update + nix profile upgrade + nix upgrade-nix, mise runtimes, pi update,
+  tldr/fzf caches. Deliberately no language-ecosystem packages (no cargo
+  crates, no npm -g, ...) -- those are per-project concerns owned by each
+  project's lockfiles
+- `000601` librewolf-media-codecs -- gst-libav: Firefox-family browsers
+  reach H.264 + AAC decode through the system GStreamer set, which is
+  incomplete without it; found via the jellyfin web console's
+  VideoCodecNotSupported + manifestIncompatibleCodecsError trail. LibreWolf
+  upstream builds ship without the patented codec decoders regardless --
+  media playback belongs to a codec-capable browser
+- `000602` retired-software -- minecraft launcher + weasis +
+  android-udev/adbusers removed idempotently (operator demand audit
+  2026-11-27; data preserved -- minecraft worlds, flatpak app data; the
+  install migrations were deleted from the tree, recoverable in git)
+- `000603` librewolf-policies -- policies.json with ensure-semantics: the
+  operator's curated posture (AI controls blocked, telemetry dead,
+  HTTPS-only) was UNTRACKED and 000307's roll helper destroys the whole
+  /opt/librewolf tree on every update -- this migration pins the content by
+  sha256 and rewrites on drift, self-healing after rolls (runs after 000307
+  lexicographically in the same pass)
+- `000604` mason-venv-rebuild -- nvim's pip-based Mason packages (debugpy,
+  clang-format, sqlfluff, sqlfmt, yamllint) live in venvs built from
+  whatever `python3` resolves to (mise's python/latest on this fleet); when
+  mise upgrades/prunes that version every venv dies and DAP exits 1
+  (observed 2026-12-10, mise pruned 3.14.7). Every run compares each venv's
+  pyvenv.cfg major.minor against the interpreter it actually runs; on
+  mismatch it clears the package dirs + dangling bin/ symlinks and reinstalls
+  via headless `:MasonInstall` that WAITS for every install to close
+  (quitting nvim mid-install aborts it, and mason v2 re-attempts all missing
+  ensure_installed packages at every startup -- a killed install just becomes
+  the next session's churn)
+- `000605` scanner-sane -- Canon CanoScan LiDE 300 support: sane +
+  simple-scan (pacman extra). sane ships the pixma backend (LiDE 300 = USB
+  04a9:1913, no vendor Linux driver exists) and the udev uaccess rules that
+  grant the seat session the device node -- no group edits. Workflow is
+  scan-to-PDF then drop into the homelab paperless-ngx consume folder;
+  paperless OCRs server-side, so no local OCR stack. First-use check:
+  `scanimage -L` must list `pixma:04A9:1913` before any GUI; 300 dpi before
+  the first scan
+- `000606` playwright-mcp -- Playwright MCP (extension mode) enablement:
+  ungoogled-chromium cannot use the Chrome Web Store by design, but the
+  playwright MCP `--extension` flow needs the CWS-distributed Playwright
+  Extension -- so this latest-tracks NeverDecaf's chromium-web-store
+  extension (the standard ungoogled CWS enabler; GitHub API, 000307's
+  roll-forward pattern; crx downloaded, CRX3 header stripped, unpacked) into
+  ~/.local/share/chromium-extensions/chromium-web-store, where the tracked
+  chromium-flags.conf loads it via --load-extension (verified live: its
+  service worker registers; only branded Chrome removed that flag, v137)
+  plus --extension-mime-request-handling=always-prompt-for-install, and
+  creates ~/.config/playwright-mcp (0700) for the operator's extension
+  token. The pi side is tracked files: mcp.json gained the playwright
+  server (npx @playwright/mcp@latest --extension, exposure direct) and
+  000206's link_tree carries it + the linkedin-profile skill. Manual
+  remainder (browser-side, never declarative): one-click "Add to Chrome"
+  of the Playwright Extension, LinkedIn sign-in, optional token file
+- `000607` pi-memory-backup -- ~/.pi/agent/memory.json is ~500 accumulated
+  distilled facts and unbacked machine-local state; sync-pi-memory pushes a
+  one-way dated snapshot (newest 30 kept) to /mnt/truenas/nate/PiAgent daily
+  via a user timer. Deliberately not the shared sync-to-nas lib -- that is a
+  bidirectional mirror with --delete + seed semantics, wrong for an
+  irreplaceable single file; this is strictly local -> NAS, never pulled
+  back, never deleted by mirror logic
+- `000608` usbguard -- USBGuard device authorization (fleet lockdown):
+  block-by-default, with the initial ruleset generated from every device
+  attached at first run (the WD19 dock chain, keyboard, tablet, scanner,
+  fingerprint reader) BEFORE the service starts -- an empty policy refuses
+  to enable; never regenerated over the operator's curated rules.conf
+  (machine-local by design -- the reproducible part is the tracked daemon
+  conf + the generator); TWO live-caught traps, 2026-12-15: the package
+  SHIPS AN EMPTY rules.conf (tmpfiles-armed at install), so only a non-empty
+  file (test -s) may read as curated -- existence alone would arm the daemon
+  on an empty block-default policy, every device dark; and AuditBackend
+  accepts exactly FileAudit|LinuxAudit (man 5), never "auditd", which
+  aborts startup. Rescue hatch in the conf header:
+  systemd.mask=usbguard-daemon.service on the kernel cmdline boots with
+  USBGuard inert
+- `000609` opensnitch -- application firewall (fleet lockdown): the tracked
+  daemon config is the upstream package file with exactly ONE key flipped
+  (DefaultAction deny -- strict from day one, the operator's call);
+  InterceptUnknown stays false deliberately (true prompts kernel-originated
+  traffic like the NFS automount, and with no UI connected the prompt times
+  out into a deny); 11 seeded rules cover the pre-login no-UI window
+  (dhcp/dns/ntp/tailscaled) plus pacman/ssh/mount.nfs and the ntfy alert
+  path; QueueBypass stays true so a dead daemon fails open; opensnitch-ui
+  rides the Hyprland autostart
+- `000610` aide -- AIDE file integrity baseline (fleet lockdown): aide via
+  the nix tier (Arch dropped aide to AUR-only), v0.19 database_in syntax;
+  the root system unit runs the nix-profile binary because only root can
+  read /boot and /root; baseline taken in-migration after 000608/000609
+  deploy their configs, timer armed only when the db exists; check failures
+  alert the phone via an OnFailure ntfy unit, which 000609's curl rule
+  permits. Same-block tracked-file edits: auditd persistence/dropper rules
+  (000082 redeploys) and sysctl micro-adds (000070 redeploys)
+- `000611` usbguard-notifier -- the USBGuard notification leg (fleet
+  lockdown): usbguard-notifier via the nix tier -- upstream USBGuard has NO
+  GUI (the official Qt applet was removed; both wiki substitutes are
+  AUR-only, excluded by policy, and nixpkgs carries the maintained
+  notifier). A login-time user daemon turns device events into desktop
+  notifications through the session's notification host (quickshell),
+  watching the system daemon over IPC (wheel-allowed, no sudo); the fish
+  function `usb` is the CLI workflow in one word (list devices, name the
+  blocked, print the approve command). Gate: a new USB device pops a
+  notification, `usb` shows it, one allow-device --permanent blesses it
+- `000612` security-dashboard -- the `sec` one-screen security snapshot
+  (fleet lockdown): every layer's live state on one unprivileged screen --
+  kernel + Secure Boot, the sysctl pins (drift-checks each against its
+  pinned value), ufw, usbguard policy + notifier, opensnitch, auditd, the
+  aide and rkhunter timers, the ntfy alert leg. Root-requiring checks
+  (ausearch/auditctl/aide) move to a footer of hints so the command never
+  prompts and works over ssh. Exit status 0/1/2 = all green / something
+  down / unknown, so a bar module or timer can consume it later. Fail-soft:
+  a component not yet installed reports absent, not error. Pairs with `usb`
+  (USBGuard) and opensnitch-ui (the GUI)
+- `000613` sbctl -- Secure Boot staging (fleet lockdown's last step):
+  installs sbctl, creates the keys once, signs AND REGISTERS (-s) every EFI
+  binary the firmware loads -- fallback loaders, systemd-boot, every UKI --
+  so sbctl's pacman hook keeps them signed across kernel/bootloader updates.
+  Signing is inert while SB is disabled; the two manual operator steps
+  (firmware Setup Mode trip, then `sbctl enroll-keys -m`) are the only path
+  to enabled, and the documented recovery is Clear-keys in firmware (no
+  brick: the keys live in clearable EFI variables). aide.conf gained
+  per-boot churn exclusions in the same pass (random-seed, .updated,
+  ld.so.cache, gpg sockets, root caches -- reviewed after the first live
+  check flagged only those; the malicious variants stay watched)
+- `000614` gai-ipv4-preference -- IPv4 preference for dual-stack
+  destinations (/etc/gai.conf) + the nix substitution verdict: the Proton
+  exit tunnel kills concurrent flows (parallel curl ranges die
+  per-connection while single-stream completes the identical URL) AND its
+  IPv6 path hangs outright. nix is the only parallel downloader in the
+  house, so only its upgrades died. ALL local levers exhausted by
+  experiment -- firewall exonerated (stopped-daemon test failed
+  identically), IPv6 exonerated (v4-only still failed), the daemon
+  exonerated (the exact failing nars prefetch cleanly through it),
+  http-connections inert for substitution fetches, max-parallel nonexistent
+  as a setting. Final verdict: the warning carries its cause on every run
+  (000600 fix), affected packages stay pinned at working versions, and the
+  real fix is router/tunnel work -- filed in the homelab issues register,
+  network-block territory
+- `000615` erlang-ls-build -- erlang_ls built FOR mason, on the OTP it was
+  made for: mason's erlang-ls pins tag 1.1.0, whose dep tree (katana_code
+  2.1.1, redbug) predates OTP 29's hard deprecations -- every install
+  attempt died mid-build, editor and headless alike, with the real error
+  only surfacing once the editor's recipe was reproduced by hand (rebar3
+  escriptize in a clean clone). Suppression whack-a-mole was abandoned at a
+  semantic (unsuppressible) float-pattern error; the fix builds 1.1.0 with
+  the flake-pinned beam27 rebar3 (OTP 27 toolchain) and places the escript
+  in mason's own layout -- dir presence is what ensure_install checks, so
+  the retries and the editor error stop. The escript then RUNS on system
+  OTP 29 (BEAM forward-compat, live-verified). Standing rule: never click
+  erlang-ls install in mason's UI -- the migration owns the package; a
+  future registry bump past OTP-29 compat means delete the dir and hand it
+  back to mason
+- `000616` nvim-rollforward -- nvim's own roll-forward legs, completing the
+  four-layer update model: plugins (lazy.nvim, pinned by a NOW-TRACKED
+  lazy-lock.json) + the mason tool registry (via the SYNCHRONOUS
+  registry.refresh() API -- the :MasonUpdate command does not exist in a
+  fresh headless instance, E492, because mason lazy-loads; and the
+  registry.update callback API has a signature trap). lazy-lock.json +
+  lazyvim.json are versioned real files with live symlinks, ADOPTING live
+  content when fresher before linking (temp-rename writers replace
+  symlinks, the herdr lesson). Lazy sync runs streamed and capped ('+Lazy!
+  sync' +qa, the documented headless form), exit codes judged for real
+  (piping nvim into tail once turned a command error into a false
+  success). The lockfile diff is the changelog -- commit it as
+  housekeeping. The disable-news-alert spec is DELETED: LazyVim's news
+  alerts re-enabled, updates now announce their own breaking changes.
+  erlang-ls stays safe: sync never touches mason packages, refresh never
+  reinstalls
+- `000617` repo-hooks -- the erledigen tooling port, wired as machine state:
+  git core.hooksPath -> .githooks so every commit cites its story (the
+  commit-msg hook, the plain-bash form of erledigen's commitlint ADR-017);
+  rides a migration because hooksPath is machine-local git config. The
+  port's lint gate caught a real bug on its FIRST run:
+  usbguard-notifier.service had StartLimitIntervalSec/StartLimitBurst in
+  [Service] (systemd silently ignores unknown section keys -- the same class
+  as the OnFailure lesson) -- the restart backstop never armed until the
+  lint flagged it
 
 ### Writing a migration
 
@@ -79,9 +592,12 @@ rebuilds them, refreshes running Podman container images.
    existing style.
 7. After writing: test it standalone (`bash migrations/NNNNNN-name.sh`)
    including the idempotent re-run path and the missing-dependency path;
-   update the migration count in this README; `git add` + commit with a clear
-   message; remind the user to re-run `./migrate.sh` on other machines (or note
-   that the change replicates via the existing link helpers).
+   **update this doc** -- add the entry under its concern's notes, fix the
+   count line, and keep every reference real (`tools/lint.sh` checks all
+   three: count, phantom references, coverage); `git add` + commit with a
+   clear message and a story footer; remind the user to re-run
+   `./migrate.sh` on other machines (or note that the change replicates via
+   the existing link helpers).
 8. Any wait longer than a few seconds must **report liveness**: print a
    heartbeat while waiting, conclude "it died" on dead air, and cap the total
    wait -- never poll a condition that can stay false forever in silence (the
@@ -181,7 +697,7 @@ Repos consumed from source live as git submodules under `sources/`:
 `lazymusic` and the `99` nvim plugin are loaded in place from the checkout
 (000305's .desktop and nvim's `dir`, respectively); `lazycsv` is built and
 installed by its migration (000540). Clone with `--recurse-submodules` or rely
-on `migrate.sh` preflight (`git submodule update --init --recursive --depth 1`).
+on the preflight (`git submodule update --init --recursive --depth 1`).
 Re-running `setup.sh` rolls the submodules to upstream-latest -- it builds
 nothing; trees consumed in place are fresh immediately, and installed binaries
 converge on the next `migrate.sh` run, which rebuilds whenever the submodule
@@ -200,7 +716,11 @@ tree on every migrate run discarded local edits -- impossible for a tree
 you are driving fixes from.
 
 **Not deployed by migrations** (machine-specific): `/etc/fstab`,
-`/etc/crypttab`, `/etc/mkinitcpio.conf`, `/etc/hosts`.
+`/etc/crypttab`, `/etc/mkinitcpio.conf`, `/etc/hosts`, and the boot config
+`/boot/limine/limine.conf`.
 
-**Deferred:** USBGuard, OpenSnitch.
-
+**Manual remainder, not deferred software:** Secure Boot is staged (000613)
+but stays inert until the operator trips firmware Setup Mode and runs
+`sbctl enroll-keys -m`. There is no deferred software: the fleet-lockdown
+block (USBGuard 000608, OpenSnitch 000609, AIDE 000610, notifier 000611,
+`sec` 000612, sbctl staging 000613) is deployed and live.

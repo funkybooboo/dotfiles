@@ -8,7 +8,10 @@
 # defect: bash -n (the 000604 quoting), JSON validity (the seeded rule
 # files), ASCII (the standing agent-content rule), systemd-analyze (the
 # misplaced OnFailure that the homelab's lint caught and this repo's own
-# gate now covers), the grep-c trap scan (rule 9), and the ledger check.
+# gate now covers), the grep-c trap scan (rule 9), the ledger check, and
+# the docs checks (drift: count, links, duplicate numbers; truth: phantom
+# references, coverage -- DEB-3, whose first run fired on every class at
+# once).
 #
 # Vendored non-ASCII content (the statechart skill's functional math
 # symbols) is allowlisted by path, not by exception.
@@ -93,13 +96,84 @@ while IFS= read -r line; do
 done < <(grep -rn 'grep -c' migrations/ .githooks/ 2>/dev/null | grep -E '\$\(|_COUNT=|=' | grep -v '|| true')
 [ $_bad -eq 0 ] && ok "no unguarded grep -c in command-substitution contexts"
 
-# 6. The rule ledger: every rule has an enforcer and a live proof.
+# 6. Docs drift: the docs must agree with the migration tree. All three
+#    of these drifted silently before the check existed (the 2026-12-16
+#    docs audit found them): the stated count said 169 against 179 on
+#    disk, the README linked a generated-not-tracked file, and two
+#    migrations shared the number 000329.
+step "docs drift (count, links, numbers)"
+_bad=0
+
+# 6a. The migration count stated in docs/migrations.md must match disk.
+_count_doc=$(grep -oE '[0-9]+ migrations' docs/migrations.md | head -1 | cut -d' ' -f1 || true)
+_count_disk=$(ls migrations/[0-9][0-9][0-9][0-9][0-9][0-9]-*.sh 2>/dev/null | wc -l)
+if [ "$_count_doc" != "$_count_disk" ]; then
+    fail "migration count: docs/migrations.md says ${_count_doc:-none}, disk has ${_count_disk}"
+    _bad=1
+fi
+
+# 6b. Relative markdown links must resolve to files that exist. External
+#     URLs, mailto, and same-page anchors are skipped.
+while IFS= read -r _pair; do
+    _file=${_pair%%:*}
+    _target=${_pair#*:}
+    if [ ! -e "$_target" ]; then
+        fail "doc link: $_file -> $_target"
+        _bad=1
+    fi
+done < <(
+    for _f in README.md docs/*.md plans/README.md; do
+        _dir=$(dirname "$_f")
+        grep -oE '\]\([^)]+\)' "$_f" 2>/dev/null \
+            | tr -d ']()' \
+            | grep -vE '^https?://|^mailto:' \
+            | while IFS= read -r _t; do
+                _t=${_t%%#*}
+                [ -n "$_t" ] && printf '%s:%s/%s\n' "$_f" "$_dir" "$_t"
+              done
+    done
+)
+
+# 6c. One migration per number: a duplicated NNNNNN prefix breaks the
+#     numbering convention and makes concern ranges ambiguous.
+_dup=$(ls migrations/[0-9][0-9][0-9][0-9][0-9][0-9]-*.sh 2>/dev/null \
+    | sed 's#.*/\([0-9]\{6\}\)-.*#\1#' | sort | uniq -d)
+if [ -n "$_dup" ]; then
+    fail "duplicate migration number(s): $(echo "$_dup" | tr '\n' ' ')"
+    _bad=1
+fi
+[ $_bad -eq 0 ] && ok "docs agree with the migration tree"
+
+# 7. The rule ledger: every rule has an enforcer and a live proof.
 step "rule ledger"
 if tools/ledger.sh check; then
     :
 else
     fail "ledger check"
 fi
+
+# 8. Docs truth: every migration number referenced in the docs must exist
+#    in the tree (DEB-3: docs still described 000587-weasis after 000602
+#    retired it -- a phantom reference reads as live software).
+step "docs truth: referenced migrations exist"
+_bad=0
+while IFS= read -r n; do
+    [ -n "$n" ] || continue
+    ls migrations/"$n"-*.sh >/dev/null 2>&1 || { fail "docs reference $n but no migrations/$n-*.sh exists"; _bad=1; }
+done < <(grep -hoE '\b000[0-9]{3}\b' README.md docs/*.md 2>/dev/null | sort -u)
+[ $_bad -eq 0 ] && ok "every referenced migration exists"
+
+# 9. Docs truth: every migration in the tree must appear in
+#    docs/migrations.md (DEB-3: roughly a hundred migrations had never been
+#    documented at all -- the notes section is now complete, and this check
+#    keeps it that way).
+step "docs truth: every migration documented"
+_bad=0
+while IFS= read -r f; do
+    _n=$(basename "$f" | cut -c1-6)
+    grep -q "$_n" docs/migrations.md 2>/dev/null || { fail "$_n undocumented: $(basename "$f")"; _bad=1; }
+done < <(ls migrations/[0-9]*.sh 2>/dev/null)
+[ $_bad -eq 0 ] && ok "all migrations documented"
 
 # Verdict.
 step "verdict"

@@ -32,7 +32,9 @@ gamescope -W 1920 -H 1080 -f -- gamemoderun %command%
 
 New-game setup (game Properties dialog):
 1. General -> Launch Options: paste the line above
-2. Compatibility -> Force: `GE-Proton11-6-x86_64` (dir pinned by 000578)
+2. Compatibility -> Force: the GE-Proton dir 000578 last rolled forward
+   (000578 is latest-tracking and KEEPS the older dirs, so a pin made with
+   an older version never breaks -- pick whatever the machine has)
 3. First launch builds the prefix. If a game suddenly dies on launch,
    rename `compatdata/<appid>` -> `<appid>.bak` and relaunch (Steam Cloud
    restores saves) before blaming Steam/Proton versions -- that fixed
@@ -40,8 +42,8 @@ New-game setup (game Properties dialog):
 
 | Game | AppID | Compat tool |
 |------|------|-------------|
-| Age of Empires 2 DE | 813780 | GE-Proton11-6-x86_64 |
-| Civ V | 8930 | GE-Proton11-6-x86_64 |
+| Age of Empires 2 DE | 813780 | GE-Proton (the current roll; old dirs are kept so pins survive) |
+| Civ V | 8930 | GE-Proton (the current roll; old dirs are kept so pins survive) |
 
 Every `./migrate.sh` run includes a read-only audit (000581) that lists
 installed games still missing the wrapper.

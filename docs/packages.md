@@ -13,7 +13,7 @@ provide it. Each install is recorded in the migration that owns it.
 | 2 | **upstream release assets** | Prebuilt binaries or source tarballs published by the project itself on its GitHub/GitLab/Codeberg/etc. release page. sha256-verified against an upstream-published checksum file, GPG-verified where a release key exists (e.g. Mullvad Browser, LibreWolf, gcx, HandBrake). |
 | 3 | **nix** | Local flake (`flake.nix`) wrapping nixpkgs with `allowUnfree = true`, pinned via `flake.lock`. Hermetic sandboxed builds, PR-reviewed, binary cache at cache.nixos.org. |
 | 4 | **from source** | Clone the repo (or download a source tarball from the releases page) and build it. Used when no prebuilt binary is published.
-| 5 | **flatpak** | Flathub. Proton Pass GUI (Proton's official Linux dist), Bottles, OrcaSlicer. |
+| 5 | **flatpak** | Flathub. Proton Pass GUI (Proton's official Linux dist), Bottles, OrcaSlicer, Heroic Games Launcher, LocalSend. |
 
 Tier 4 sources live in one of two places: personal repos are pinned as git
 submodules under `sources/` (rolled forward by `setup.sh`, pointer-committed
@@ -41,4 +41,10 @@ nix profile upgrade --all      # upgrade all nix packages
 nix flake update               # bump the nixpkgs pin (in ~/dotfiles/)
 nix upgrade-nix               # upgrade nix itself (upstream installer)
 ```
+
+One known ceiling (000614): the Proton exit tunnel kills concurrent flows,
+so nix's parallel substitution downloads can die mid-upgrade. The warning
+carries its cause on every run, affected packages stay pinned at working
+versions, and the real fix is router/tunnel work (homelab territory), not
+any local lever -- every local lever was tried and exonerated.
 

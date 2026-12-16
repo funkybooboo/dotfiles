@@ -1,4 +1,4 @@
-# 000329-notification-daemon.sh -- keep quickshell as the notification server
+# 000330-notification-daemon.sh -- keep quickshell as the notification server
 # Installs: --
 # Removes:  xfce4-notifyd (apt only)
 # Links:    ~/.config/autostart/xfce4-notifyd.desktop (Hidden=true tombstone)
