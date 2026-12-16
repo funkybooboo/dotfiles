@@ -49,6 +49,14 @@
             # espanso-wayland 2.4.0, but AUR is excluded by policy, which leaves
             # nix as the first tier able to provide it.
             espanso-wayland;
+            # rebar3 from the beam27 set: OTP 27's rebar3, for building
+            # erlang_ls (mason's 1.1.0 predates OTP 29's hard deprecations
+            # -- its dep tree simply does not compile on OTP 29; the built
+            # escript then RUNS on the system OTP 29, BEAM forward-compat).
+            # PINNED via flake.lock; used ephemerally via nix shell, never
+            # profile-installed (a beam27 rebar3 on PATH would shadow
+            # pacman's and break OTP-29-based rebar projects).
+          rebar3_beam27 = pkgs.beam27Packages.rebar3;
         });
     };
 }
