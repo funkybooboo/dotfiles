@@ -137,10 +137,21 @@ export default function (pi: ExtensionAPI) {
       const command = event.input.command;
 
       if (matchesAny(command, BASH_DENIED_PATTERNS)) {
+        const offender = BASH_DENIED_PATTERNS.find((p) => p.test(command));
+        const token = offender ? offender.source.replace(/\\b/g, "") : "unknown";
         if (ctx.hasUI) {
-          ctx.ui.notify(`Blocked command: ${command}`, "warning");
+          ctx.ui.notify(`Blocked command (matches ${token}): ${command}`, "warning");
         }
-        return { block: true, reason: `Command denied: "${command}"` };
+        return {
+          block: true,
+          reason:
+            `Command denied: it matches the always-denied pattern "${token}". ` +
+            "These commands require the user's TTY and password and are the user's to run. " +
+            "If this is a false positive -- the token appears only inside quoted text such as a " +
+            "commit message, not as an actual command -- rephrase the text or split the command " +
+            "so the token is absent. If privileged execution is genuinely needed, hand the " +
+            "operator the exact command and work from the pasted output.",
+        };
       }
 
       if (matchesAny(command, BASH_CONFIRM_PATTERNS)) {
