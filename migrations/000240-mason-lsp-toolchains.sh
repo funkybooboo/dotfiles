@@ -26,6 +26,20 @@
 # pattern from 000604: quitting nvim mid-install aborts it, and mason v2
 # re-attempts at every startup, so we poll until no install is active.
 #
+# FIXED 2026-12-15 (the stuck-migrate incident): the old wait had NO failure
+# detector -- a silently-dead install (erlang-ls in headless: the recipe dies
+# ~20s in, with no mason.log entry, no notify output, no package dir; probed
+# with trace logging + full output capture -- the failure is invisible on
+# every channel headless offers) left the loop polling a condition that could
+# never become true, burning the full 30-minute timeout in silence. The
+# operator Ctrl+C'd two whole migrate runs at that wall. The wait now prints a
+# heartbeat every ~10s (elapsed / present / installing), BAILS after 60s of
+# dead air (nothing installing + package still missing = the attempt died),
+# hard-caps at 10 minutes for a genuine build, and streams its output live
+# (tee) instead of capturing it. erlang-ls itself retries visibly in the
+# EDITOR (:Mason shows the live error there) -- by design, that is where its
+# failure is diagnosable; headless cannot see it.
+#
 # Idempotent: install_pacman is install-missing; the opam bootstrap checks
 # for an existing root/switch; the mason step checks package dirs first.
 #
@@ -91,46 +105,67 @@ elif [[ ${#missing[@]} -gt 0 ]]; then
   info "mason packages missing: ${missing[*]}"
   if command -v nvim >/dev/null 2>&1; then
     install_lua="$(mktemp --suffix=.lua)"
+    mason_out="$(mktemp)"
     cat >"${install_lua}" <<'EOF_LUA'
-local names = vim.env.MASON_TOOLCHAIN_NAMES and vim.split(vim.env.MASON_TOOLCHAIN_NAMES, ",", { plain = true }) or {}
+-- 000240 mason install wait (fixed 2026-12-15): heartbeat + failure
+-- detection. The nvim spec's ensure_install ALREADY auto-fired the
+-- install at startup (mason v2 retries missing packages every start);
+-- issuing MasonInstall again is harmless (it asserts "already
+-- installing" internally, and covers a spec that did not auto-fire).
+local names = vim.split(vim.env.MASON_TOOLCHAIN_NAMES, ",", { plain = true })
 local r = require("mason-registry")
 require("mason.api.command")
+local function out(s) vim.api.nvim_out_write(s .. "\n") end
 vim.schedule(function()
-  if #names > 0 then
-    vim.cmd("MasonInstall " .. table.concat(names, " "))
-  end
+  vim.cmd("MasonInstall " .. table.concat(names, " "))
   local base = vim.fn.stdpath("data") .. "/mason/packages/"
-  local done = vim.wait(1800000, function()
+  local t0 = os.time()
+  local idle = 0
+  vim.wait(600000, function()
+    local installing = 0
     for _, p in ipairs(r.get_all_packages()) do
-      if p:is_installing() then
-        return false
-      end
+      if p:is_installing() then installing = installing + 1 end
     end
+    if installing > 0 then idle = 0 else idle = idle + 2 end
+    local present = 0
     for _, n in ipairs(names) do
-      if vim.fn.isdirectory(base .. n) ~= 1 then
-        return false
-      end
+      if vim.fn.isdirectory(base .. n) == 1 then present = present + 1 end
     end
-    return true
+    if present == #names then return true end
+    -- dead-air bail: nothing installing AND the package still missing
+    -- 60s past startup means the attempt died; waiting cannot help
+    if idle >= 60 and os.time() - t0 >= 60 then return true end
+    if (os.time() - t0) % 10 < 2 then
+      out(("mason: %4ds elapsed, %d/%d present, %d installing")
+        :format(os.time() - t0, present, #names, installing))
+    end
+    return false
   end, 2000)
   local still = {}
   for _, p in ipairs(r.get_all_packages()) do
-    if p:is_installing() then
-      table.insert(still, p.name)
-    end
+    if p:is_installing() then table.insert(still, p.name) end
   end
-  print("MASONTL ok=" .. tostring(done) .. " active=[" .. table.concat(still, ",") .. "]")
+  local present = 0
+  for _, n in ipairs(names) do
+    if vim.fn.isdirectory(base .. n) == 1 then present = present + 1 end
+  end
+  out("MASONTL ok=" .. tostring(present == #names)
+    .. " active=[" .. table.concat(still, ",") .. "]")
   vim.cmd("qa!")
 end)
 EOF_LUA
     export MASON_TOOLCHAIN_NAMES="$(IFS=,; echo "${missing[*]}")"
-    out="$(nvim --headless -c "luafile ${install_lua}" 2>&1)"
+    # Stream the wait live (tee) instead of capturing silently: a blind
+    # multi-minute wait is indistinguishable from a hang. timeout 660 is
+    # the belt-and-braces outer cap (the lua caps itself at 600s).
+    timeout 660 nvim --headless -c "luafile ${install_lua}" 2>&1 | tee "${mason_out}"
     rm -f "${install_lua}"
-    if grep -q "MASONTL ok=true active=\[\]" <<<"${out}"; then
+    if grep -q "MASONTL ok=true" "${mason_out}"; then
       ok "mason packages installed: ${missing[*]}"
     else
-      _add_warning "mason LSP packages not converged: erlang-ls/ocaml-lsp/rubocop/ruby-lsp missing toolchains or installs failed; nvim output: ${out}"
+      _add_warning "mason LSP packages not converged: ${missing[*]} -- they retry visibly at every nvim startup (run :Mason in the editor to see the live error; headless cannot surface it)"
     fi
+    rm -f "${mason_out}"
   else
     _add_warning "nvim not on PATH; mason will install ${missing[*]} at next nvim startup"
   fi

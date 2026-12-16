@@ -44,6 +44,9 @@ rebuilds them, refreshes running Podman container images.
 | `000606` | Playwright MCP (extension mode) enablement: ungoogled-chromium cannot use the Chrome Web Store by design, but the playwright MCP `--extension` flow needs the CWS-distributed Playwright Extension -- so this latest-tracks NeverDecaf's chromium-web-store extension (the standard ungoogled CWS enabler; GitHub API, 000307's roll-forward pattern; crx downloaded, CRX3 header stripped, unpacked) into ~/.local/share/chromium-extensions/chromium-web-store, where the tracked chromium-flags.conf loads it via --load-extension (verified live: its service worker registers; only branded Chrome removed that flag, v137) plus --extension-mime-request-handling=always-prompt-for-install, and creates ~/.config/playwright-mcp (0700) for the operator's extension token. The pi side is tracked files: mcp.json gained the playwright server (npx @playwright/mcp@latest --extension, exposure direct) and 000206's link_tree carries it + the linkedin-profile skill. Manual remainder (browser-side, never declarative): one-click "Add to Chrome" of the Playwright Extension, LinkedIn sign-in, optional token file |
 | `000602` | Retired software: minecraft launcher + weasis + android-udev/adbusers removed idempotently (operator demand audit 2026-11-27; data preserved -- minecraft worlds, flatpak app data; install migrations deleted from the tree, recoverable in git) |
 | `000607` | pi-agent memory backup: ~/.pi/agent/memory.json is ~500 accumulated distilled facts and unbacked machine-local state; sync-pi-memory pushes a one-way dated snapshot (newest 30 kept) to /mnt/truenas/nate/PiAgent daily via a user timer. Deliberately not the shared sync-to-nas lib -- that is a bidirectional mirror with --delete + seed semantics, wrong for an irreplaceable single file; this is strictly local -> NAS, never pulled back, never deleted by mirror logic |
+| `000608` | USBGuard device authorization (fleet lockdown): block-by-default, with the initial ruleset generated from every device attached at first run (the WD19 dock chain, keyboard, tablet, scanner, fingerprint reader) BEFORE the service starts -- an empty policy refuses to enable; never regenerated over the operator's curated rules.conf (machine-local by design -- the reproducible part is the tracked daemon conf + the generator); rescue hatch in the conf header: systemd.mask=usbguard-daemon.service on the kernel cmdline boots with USBGuard inert |
+| `000609` | OpenSnitch application firewall (fleet lockdown): the tracked daemon config is the upstream package file with exactly ONE key flipped (DefaultAction deny -- strict from day one, the operator's call); InterceptUnknown stays false deliberately (true prompts kernel-originated traffic like the NFS automount, and with no UI connected the prompt times out into a deny); 11 seeded rules cover the pre-login no-UI window (dhcp/dns/ntp/tailscaled) plus pacman/ssh/mount.nfs and the ntfy alert path; QueueBypass stays true so a dead daemon fails open; opensnitch-ui rides the Hyprland autostart |
+| `000610` | AIDE file integrity baseline (fleet lockdown): aide via the nix tier (Arch dropped aide to AUR-only), v0.19 database_in syntax; the root system unit runs the nix-profile binary because only root can read /boot and /root; baseline taken in-migration after 000608/000609 deploy their configs, timer armed only when the db exists; check failures alert the phone via an OnFailure ntfy unit, which 000609's curl rule permits. Same-block tracked-file edits: auditd persistence/dropper rules (000082 redeploys) and sysctl micro-adds (000070 redeploys) |
 
 `sudo` is a preflight prerequisite (not installed by a migration).
 
@@ -72,6 +75,13 @@ rebuilds them, refreshes running Podman container images.
    update the migration count in this README; `git add` + commit with a clear
    message; remind the user to re-run `./migrate.sh` on other machines (or note
    that the change replicates via the existing link helpers).
+8. Any wait longer than a few seconds must **report liveness**: print a
+   heartbeat while waiting, conclude "it died" on dead air, and cap the total
+   wait -- never poll a condition that can stay false forever in silence (the
+   000240 lesson, 2026-12-15: a silent 30-minute wait with no failure
+   detector read as a hang and cost two interrupted migrate runs). For long
+   subcommands, stream output live (`tee`) instead of capturing it -- a
+   captured wait is indistinguishable from a stuck one.
 
 ### Snapshots and restore
 
