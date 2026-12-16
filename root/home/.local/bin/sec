@@ -1,20 +1,27 @@
 #!/usr/bin/env bash
 # sec -- one-screen security posture snapshot (fleet lockdown block)
 #
-# Everything here runs UNPRIVILEGED: if a check needs root it moves to the
-# footer as a hint instead of prompting. Deliberately no flags in v1 --
-# run it, read the screen. Missing tools report as absent rather than
-# erroring, so the same script works on a fresh machine mid-migrate.
+# sec         : unprivileged posture, every layer's live state, exit-coded
+#               (0 all green, 1 something down, 2 unknown/attention) --
+#               safe over ssh, scriptable from a bar module or timer.
+# sec --deep  : additionally runs the PRIVILEGED checks, sudo prompted
+#               once up front: the loaded audit ruleset spot-verified
+#               against its expected keys, execution hits from the
+#               dropper dirs, tamper events per watched key, and the
+#               on-demand AIDE integrity diff with a one-line verdict.
+#               Raw audit records are distilled to counts + the latest
+#               event; the full record dumps stay a manual ausearch away.
 #
-# Exit status: 0 all-green, 1 something down/failed, 2 unknown state.
-# Pairs with: usb (USBGuard CLI), opensnitch-ui (the GUI), ntfy topic
-# homelab (the alert leg).
+# Every check fails soft: a missing tool reports absent rather than
+# erroring, so the same script works mid-migrate on a fresh machine.
 
 set -u
 
 G=$'\e[32m'; R=$'\e[31m'; Y=$'\e[33m'; D=$'\e[2m'; B=$'\e[1m'; N=$'\e[0m'
 
 _status=0
+_deep=0
+[[ "${1:-}" == "--deep" || "${1:-}" == "deep" ]] && _deep=1
 
 ok()   { printf '%s[%sok%s]%s'  "$G" "$B" "$N" "$G"; }
 bad()  { printf '%s[%s!!%s]%s'  "$R" "$B" "$N" "$R"; _status=1; }
@@ -22,7 +29,7 @@ warn() { printf '%s[%s??%s]%s'  "$Y" "$B" "$N" "$Y"; _status=2; }
 off()  { printf '%s%s--%s'      "$D" "$N"; }
 label() { printf '%s %-11s%s' "$D" "$1" "$N"; }
 
-svc() {  # svc <unit> -> prints ok/bad/warn + returns state word
+svc() {  # svc <unit> -> ok/bad/warn marker for the unit's active state
   local state
   state=$(systemctl is-active "$1" 2>/dev/null)
   case "$state" in
@@ -32,8 +39,9 @@ svc() {  # svc <unit> -> prints ok/bad/warn + returns state word
   esac
 }
 
-printf '%s%s security snapshot%s  %s%s%s\n\n' "$B" "$(uname -n)" "$N" \
-  "$D" "$(date '+%Y-%m-%d %H:%M')" "$N"
+printf '%s%s security snapshot%s  %s%s%s%s\n\n' "$B" "$(uname -n)" "$N" \
+  "$D" "$(date '+%Y-%m-%d %H:%M')" "$N" \
+  "$([[ $_deep == 1 ]] && printf '  %sdeep%s' "$Y" "$N")"
 
 # --- platform ----------------------------------------------------------
 label "kernel"
@@ -108,7 +116,8 @@ fi
 
 label "auditd"
 if systemctl is-active --quiet auditd 2>/dev/null; then
-  ok; printf ' audit stream live (rules viewable with sudo auditctl -l)\n'
+  ok; printf ' audit stream live%s\n' \
+    "$([[ $_deep == 0 ]] && printf ' (sec --deep verifies the loaded rules)')"
 else
   bad; printf ' auditd %s\n' "$(systemctl is-active auditd 2>/dev/null)"
 fi
@@ -143,13 +152,73 @@ printf '\n'
 label "alerts"
 printf ' failures phone you via ntfy topic homelab (%sntfy.tail54538d.ts.net%s)\n' "$D" "$N"
 
-printf '\n%s deep checks (need sudo):%s\n' "$D" "$N"
-cat <<'EOF'
+# --- deep: the privileged checks ---------------------------------------
+if [[ $_deep == 1 ]]; then
+  printf '\n%s deep checks%s\n' "$B" "$N"
+  if sudo -n -v 2>/dev/null || sudo -v 2>/dev/null; then
+    # 1. The loaded audit ruleset, spot-verified against every key the
+    #    tracked rules file defines.
+    _want_keys="identity sudoers sshd binaries modules priv_esc cron \
+systemd_units ld_preload usbguard opensnitch aide udev drop_exec"
+    _loaded=$(sudo auditctl -l 2>/dev/null)
+    _found=0; _missing=""
+    for _key in $_want_keys; do
+      if grep -q "key=$_key" <<<"$_loaded"; then
+        _found=$((_found + 1))
+      else
+        _missing="$_missing $_key"
+      fi
+    done
+    _total=$(wc -w <<<"$_want_keys")
+    label "audit rules"
+    if [[ -z "$_missing" ]]; then
+      ok; printf ' all %s watch keys loaded\n' "$_total"
+    else
+      bad; printf ' MISSING:%s\n' "$_missing"
+    fi
+
+    # 2. Real events per key (CONFIG_CHANGE records are rule loads, not
+    #    hits -- only SYSCALL/EXECVE records count).
+    for _key in drop_exec identity cron systemd_units ld_preload usbguard opensnitch; do
+      label "$_key"
+      _hits=$(sudo ausearch -k "$_key" -i 2>/dev/null | grep -cE "^type=(SYSCALL|EXECVE)")
+      if [[ "$_hits" -eq 0 ]]; then
+        ok; printf ' no events on record\n'
+      else
+        warn; printf ' %s event(s)' "$_hits"
+        _exe=$(sudo ausearch -k "$_key" -i 2>/dev/null | grep -E "^type=(EXECVE|PROCTITLE)" | tail -2 | head -1 | sed 's/.*proctitle=//;s/a0=//')
+        [[ -n "$_exe" ]] && printf '%s latest: %s%s' "$D" "$_exe" "$N"
+        printf '\n'
+      fi
+    done
+
+    # 3. The AIDE integrity diff on demand (the one slow check, last).
+    label "aide diff"
+    _aide_out=$(sudo /home/nate/.nix-profile/bin/aide --check 2>&1)
+    if grep -q "found differences" <<<"$_aide_out"; then
+      _add=$(sed -n 's/^Added entries: *//p'     <<<"$_aide_out")
+      _rem=$(sed -n 's/^Removed entries: *//p'   <<<"$_aide_out")
+      _chg=$(sed -n 's/^Changed entries: *//p'   <<<"$_aide_out")
+      warn; printf ' diffs: %s added, %s removed, %s changed -- review or rebase after deliberate changes\n' \
+        "${_add:-0}" "${_rem:-0}" "${_chg:-0}"
+    elif grep -qE "No differences|AIDE successfully" <<<"$_aide_out"; then
+      ok; printf ' clean, filesystem matches the baseline\n'
+    else
+      warn; printf ' check produced no verdict (run it by hand to see)\n'
+    fi
+  else
+    warn; printf ' deep checks skipped: no elevated credentials\n'
+  fi
+else
+  printf '\n%s deep checks: run %ssec --deep%s to execute them (prompts once)%s\n' \
+    "$D" "$B" "$N" "$D"
+  cat <<'EOF'
   sudo ausearch -k drop_exec -i   # anything executed from /tmp /dev/shm /var/tmp
   sudo ausearch -k identity -i    # writes to passwd/shadow/sudoers
   sudo auditctl -l                # the loaded audit rules
-  sudo /home/nate/.nix-profile/bin/aide --check  # integrity diff on demand (absolute path: sudo's secure PATH has no nix profile -- `sudo aide` alone is command-not-found)
+  sudo /home/nate/.nix-profile/bin/aide --check  # integrity diff on demand
 EOF
+fi
 
 printf '\n'
 exit $_status
