@@ -148,7 +148,7 @@ cat <<'EOF'
   sudo ausearch -k drop_exec -i   # anything executed from /tmp /dev/shm /var/tmp
   sudo ausearch -k identity -i    # writes to passwd/shadow/sudoers
   sudo auditctl -l                # the loaded audit rules
-  sudo aide --check               # run the integrity diff on demand
+  sudo /home/nate/.nix-profile/bin/aide --check  # integrity diff on demand (absolute path: sudo's secure PATH has no nix profile -- `sudo aide` alone is command-not-found)
 EOF
 
 printf '\n'
