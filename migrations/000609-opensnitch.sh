@@ -48,6 +48,13 @@ install_pacman opensnitch
 deploy_etc_file "$DOTFILES_ROOT_ETC/opensnitchd/default-config.json" \
   "/etc/opensnitchd/default-config.json" 644
 
+# Network aliases (upstream daemon/data/network_aliases.json): the daemon
+# WARs on every start when this file is absent (cosmetic but noisy in the
+# journal), and the names LAN/MULTICAST become usable in rules. Tracked
+# verbatim from upstream.
+deploy_etc_file "$DOTFILES_ROOT_ETC/opensnitchd/network_aliases.json" \
+  "/etc/opensnitchd/network_aliases.json" 644
+
 # Seed the rules BEFORE the daemon starts, so the first enable never
 # denies anything on the seed list. The directory is the daemon's own
 # -rules-path (from its unit file).
