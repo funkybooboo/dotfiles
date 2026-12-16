@@ -1,0 +1,17 @@
+{
+    "created": "2026-12-15T22:00:00Z",
+    "updated": "2026-12-15T22:00:00Z",
+    "name": "009-allow-nix",
+    "description": "the nix client AND daemon, version-agnostic: store paths embed the version (/nix/store/...-nix-2.36.1/...), so a simple-path rule dies with every nix upgrade; the daemon is the process that actually fetches from binary caches in multi-user mode, and an unmatched daemon is what killed every nar download mid-transfer under the deny default",
+    "enabled": true,
+    "precedence": false,
+    "action": "allow",
+    "duration": "always",
+    "operator": {
+        "type": "regexp",
+        "operand": "process.path",
+        "sensitive": false,
+        "data": "^/nix/store/[a-z0-9]+-nix-[0-9.]+/bin/nix(-daemon)?$",
+        "list": []
+    }
+}
