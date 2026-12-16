@@ -31,6 +31,13 @@
 #       skipped, and sbctl verify caught it one step before enrollment
 #       would have made the machine unbootable in Secure Boot mode.
 #       Globs under root-only directories must expand as root.
+# Note: THE MISSING-FILE TRAP (caught live 2026-12-15, one fix later):
+#       ls exits non-zero when ANY listed path is absent -- this
+#       machine has no /boot/EFI/systemd/systemd-bootx64.efi (its
+#       bootloader lives at the fallback path BOOTX64.EFI), and that
+#       one absent path killed the migration silently right after the
+#       keys-skip under the runner's error-exit behavior. File listings
+#       must tolerate absent paths.
 
 [[ -n "${_COMMON_LOADED:-}" ]] || source "$(dirname "${BASH_SOURCE[0]}")/_common.sh"
 
@@ -57,15 +64,17 @@ else
 fi
 
 # Sign + REGISTER every EFI binary the firmware will load: the fallback
-# loaders, systemd-boot, every UKI, and the raw kernels (the latter only
-# matter if a type-#1 entry ever boots them, but signing silences verify
-# and costs nothing). Registration (-s) is what makes the pacman hook
-# keep them signed across upgrades.
+# loaders (this machine's bootloader IS the fallback path), every UKI,
+# and the raw kernels (the latter only matter if a type-#1 entry ever
+# boots them, but signing silences verify and costs nothing).
+# Registration (-s) is what makes the pacman hook keep them signed
+# across upgrades.
 _efi_list="$(mktemp)"
 sudo sh -c 'ls /boot/EFI/BOOT/BOOTX64.EFI /boot/EFI/BOOT/BOOTIA32.EFI \
             /boot/EFI/systemd/systemd-bootx64.efi /boot/EFI/Linux/*.efi \
-            /boot/vmlinuz-* 2>/dev/null' >"$_efi_list"
+            /boot/vmlinuz-* 2>/dev/null || true' >"$_efi_list"
 while IFS= read -r _efi; do
+  [[ -z "$_efi" ]] && continue
   if sudo sbctl sign -s "$_efi" >/dev/null 2>&1; then
     ok "signed + registered: ${_efi}"
   else
