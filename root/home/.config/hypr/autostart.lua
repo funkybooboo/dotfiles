@@ -55,6 +55,12 @@ end)
 -- It replaced waybar and mako, which used to be started separately from here.
 hl.on("hyprland.start", function() hl.exec_cmd("uwsm app -- quickshell") end)
 
+-- opensnitch-ui: the OpenSnitch prompt surface (000605). Without the UI
+-- connected, the daemon applies its deny default after the prompt timeout
+-- (strict from day one, deliberate); started via uwsm so the scope tracks
+-- it and it dies with the session.
+hl.on("hyprland.start", function() hl.exec_cmd("uwsm app -- opensnitch-ui") end)
+
 -- swayosd is removed entirely (see 000400-power-management): volume/brightness
 -- state is shown live in the quickshell bar's audio/backlight modules
 -- instead of a floating OSD, and media-keys applies changes via wpctl/brightnessctl.

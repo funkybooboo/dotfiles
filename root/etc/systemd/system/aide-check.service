@@ -1,0 +1,15 @@
+# aide-check.service -- deployed by migration 000606
+# The binary lives in the operator's nix profile, but the check runs as a
+# ROOT system unit via the absolute profile path: only root can read
+# /boot and /root, so a user unit cannot baseline the whole set.
+
+[Unit]
+Description=AIDE file integrity check (homelab lockdown)
+Documentation=https://aide.github.io/
+
+[Service]
+Type=oneshot
+ExecStart=/home/nate/.nix-profile/bin/aide --check
+# A non-zero exit means diffs against the baseline (or a broken run) --
+# either way the phone should hear about it.
+OnFailure=aide-alert.service

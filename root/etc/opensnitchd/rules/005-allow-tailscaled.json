@@ -1,0 +1,31 @@
+{
+    "created": "2026-12-16T00:00:00Z",
+    "updated": "2026-12-16T00:00:00Z",
+    "name": "005-allow-tailscaled",
+    "description": "tailscale handshake + DERP relays + STUN + MagicDNS -- the tunnel must survive the pre-login window with no UI connected",
+    "enabled": true,
+    "precedence": false,
+    "action": "allow",
+    "duration": "always",
+    "operator": {
+        "type": "list",
+        "operand": "list",
+        "sensitive": false,
+        "list": [
+            {
+                "type": "simple",
+                "operand": "process.path",
+                "sensitive": false,
+                "data": "/usr/bin/tailscaled",
+                "list": null
+            },
+            {
+                "type": "regexp",
+                "operand": "dest.port",
+                "sensitive": false,
+                "data": "^(53|3478|41641|443)$",
+                "list": null
+            }
+        ]
+    }
+}

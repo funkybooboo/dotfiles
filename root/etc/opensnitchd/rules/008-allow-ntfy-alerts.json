@@ -1,0 +1,38 @@
+{
+    "created": "2026-12-16T00:00:00Z",
+    "updated": "2026-12-16T00:00:00Z",
+    "name": "008-allow-ntfy-alerts",
+    "description": "root curl to the ntfy topic -- exactly this host and port, so the alert units (aide-alert) survive the deny default while generic curl keeps prompting (it is the deliberate test binary)",
+    "enabled": true,
+    "precedence": false,
+    "action": "allow",
+    "duration": "always",
+    "operator": {
+        "type": "list",
+        "operand": "list",
+        "sensitive": false,
+        "list": [
+            {
+                "type": "simple",
+                "operand": "process.path",
+                "sensitive": false,
+                "data": "/usr/bin/curl",
+                "list": null
+            },
+            {
+                "type": "simple",
+                "operand": "dest.host",
+                "sensitive": false,
+                "data": "ntfy.tail54538d.ts.net",
+                "list": null
+            },
+            {
+                "type": "simple",
+                "operand": "dest.port",
+                "sensitive": false,
+                "data": "443",
+                "list": null
+            }
+        ]
+    }
+}

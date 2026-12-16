@@ -1,0 +1,17 @@
+{
+    "created": "2026-12-16T00:00:00Z",
+    "updated": "2026-12-16T00:00:00Z",
+    "name": "000-allow-localhost",
+    "description": "allow IPv4 loopback -- mandatory under DefaultAction deny (upstream issue 982)",
+    "enabled": true,
+    "precedence": true,
+    "action": "allow",
+    "duration": "always",
+    "operator": {
+        "type": "network",
+        "operand": "dest.network",
+        "sensitive": false,
+        "data": "127.0.0.0/8",
+        "list": []
+    }
+}

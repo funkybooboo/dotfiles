@@ -1,0 +1,17 @@
+{
+    "created": "2026-12-16T00:00:00Z",
+    "updated": "2026-12-16T00:00:00Z",
+    "name": "000-allow-localhost6",
+    "description": "allow IPv6 loopback -- the IPv4 rule's other half (upstream issue 982)",
+    "enabled": true,
+    "precedence": false,
+    "action": "allow",
+    "duration": "always",
+    "operator": {
+        "type": "network",
+        "operand": "dest.network",
+        "sensitive": false,
+        "data": "::1/128",
+        "list": []
+    }
+}

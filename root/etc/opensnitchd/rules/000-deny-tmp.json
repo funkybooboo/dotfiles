@@ -1,0 +1,17 @@
+{
+    "created": "2026-12-16T00:00:00Z",
+    "updated": "2026-12-16T00:00:00Z",
+    "name": "000-deny-tmp",
+    "description": "reject connections from binaries running out of world-writable dirs -- the dropper locations (pairs with the auditd drop_exec rules)",
+    "enabled": true,
+    "precedence": true,
+    "action": "reject",
+    "duration": "always",
+    "operator": {
+        "type": "regexp",
+        "operand": "process.path",
+        "sensitive": false,
+        "data": "^(/var/tmp|/dev/shm|/tmp|/memfd).*",
+        "list": []
+    }
+}

@@ -1,0 +1,11 @@
+# aide-alert.service -- deployed by migration 000606
+# The ntfy alert leg: fired by aide-check's OnFailure. The opensnitch
+# seed rule 008-allow-ntfy-alerts permits exactly this host+port for
+# curl, so the alert survives the deny default.
+
+[Unit]
+Description=AIDE check failure alert to ntfy (homelab lockdown)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/curl -sf -H "Title: debbie AIDE integrity check FAILED" -H "Tags: warning" -d "AIDE found file changes on debbie. Review: sudo aide --check" https://ntfy.tail54538d.ts.net/homelab

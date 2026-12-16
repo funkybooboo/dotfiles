@@ -1,0 +1,17 @@
+{
+    "created": "2026-12-16T00:00:00Z",
+    "updated": "2026-12-16T00:00:00Z",
+    "name": "007-allow-nfs-mount",
+    "description": "the truenas automount's userspace helper -- unconstrained ports because rpcbind/mountd negotiate dynamically; the kernel-side NFS data traffic is not process-attributable (InterceptUnknown stays false, the recorded limitation)",
+    "enabled": true,
+    "precedence": false,
+    "action": "allow",
+    "duration": "always",
+    "operator": {
+        "type": "simple",
+        "operand": "process.path",
+        "sensitive": false,
+        "data": "/usr/sbin/mount.nfs",
+        "list": null
+    }
+}

@@ -19,6 +19,10 @@
             proton-pass-cli losslesscut cliamp lazyjournal lazysql
             calcure mermaid-cli bitwarden-cli pi-coding-agent vscode
             exercism codecrafters-cli opencode herdr
+            # aide: the file integrity baseline (fleet lockdown block).
+            # Not in Arch's official repos (AUR-only, excluded by policy),
+            # so nix is the first tier that can serve it.
+            aide
             # digital: hneemann's digital circuit simulator. Not in Arch's
             # official repos, so nix is the first tier that can provide it.
             digital

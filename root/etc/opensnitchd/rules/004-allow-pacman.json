@@ -1,0 +1,31 @@
+{
+    "created": "2026-12-16T00:00:00Z",
+    "updated": "2026-12-16T00:00:00Z",
+    "name": "004-allow-pacman",
+    "description": "package downloads (pacman's in-process libcurl fetcher); keyserver sync rides the same binary",
+    "enabled": true,
+    "precedence": false,
+    "action": "allow",
+    "duration": "always",
+    "operator": {
+        "type": "list",
+        "operand": "list",
+        "sensitive": false,
+        "list": [
+            {
+                "type": "simple",
+                "operand": "process.path",
+                "sensitive": false,
+                "data": "/usr/bin/pacman",
+                "list": null
+            },
+            {
+                "type": "regexp",
+                "operand": "dest.port",
+                "sensitive": false,
+                "data": "^(80|443)$",
+                "list": null
+            }
+        ]
+    }
+}

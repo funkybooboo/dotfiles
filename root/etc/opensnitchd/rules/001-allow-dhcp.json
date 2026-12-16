@@ -1,0 +1,31 @@
+{
+    "created": "2026-12-16T00:00:00Z",
+    "updated": "2026-12-16T00:00:00Z",
+    "name": "001-allow-dhcp",
+    "description": "NetworkManager in-process DHCP client -- without this the interface has no address before first login",
+    "enabled": true,
+    "precedence": false,
+    "action": "allow",
+    "duration": "always",
+    "operator": {
+        "type": "list",
+        "operand": "list",
+        "sensitive": false,
+        "list": [
+            {
+                "type": "simple",
+                "operand": "process.path",
+                "sensitive": false,
+                "data": "/usr/bin/NetworkManager",
+                "list": null
+            },
+            {
+                "type": "regexp",
+                "operand": "dest.port",
+                "sensitive": false,
+                "data": "^(67|68|546|547)$",
+                "list": null
+            }
+        ]
+    }
+}
