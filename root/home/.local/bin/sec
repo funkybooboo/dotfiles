@@ -6,11 +6,20 @@
 #               safe over ssh, scriptable from a bar module or timer.
 # sec --deep  : additionally runs the PRIVILEGED checks, sudo prompted
 #               once up front: the loaded audit ruleset spot-verified
-#               against its expected keys, execution hits from the
-#               dropper dirs, tamper events per watched key, and the
-#               on-demand AIDE integrity diff with a one-line verdict.
-#               Raw audit records are distilled to counts + the latest
-#               event; the full record dumps stay a manual ausearch away.
+#               against its expected keys, real event counts per watched
+#               key, and the on-demand AIDE integrity diff with a
+#               one-line verdict. Raw audit records are distilled to
+#               counts + the latest event; full dumps stay a manual
+#               ausearch away.
+#
+# Deep-check parsing notes (each learned the hard way, 2026-12-15):
+#   - auditctl -l prints watch rules as "-k <key>" and syscall rules as
+#     "-F key=<key>" -- ausearch's key= form appears NOWHERE in it.
+#   - every auditctl invocation writes a SYSCALL record next to its
+#     CONFIG_CHANGE, so event counts must drop whole CONFIG_CHANGE
+#     event-blocks, not just the record type (else every key reads in
+#     the hundreds from rule loads alone).
+#   - AIDE's summary lines are two-space indented.
 #
 # Every check fails soft: a missing tool reports absent rather than
 # erroring, so the same script works mid-migrate on a fresh machine.
@@ -158,12 +167,11 @@ if [[ $_deep == 1 ]]; then
   if sudo -n -v 2>/dev/null || sudo -v 2>/dev/null; then
     # 1. The loaded audit ruleset, spot-verified against every key the
     #    tracked rules file defines.
-    _want_keys="identity sudoers sshd binaries modules priv_esc cron \
-systemd_units ld_preload usbguard opensnitch aide udev drop_exec"
+    _want_keys="identity sudoers sshd binaries modules priv_esc cron systemd_units ld_preload usbguard opensnitch aide udev drop_exec"
     _loaded=$(sudo auditctl -l 2>/dev/null)
     _found=0; _missing=""
     for _key in $_want_keys; do
-      if grep -q "key=$_key" <<<"$_loaded"; then
+      if grep -qE -- "(-k |-F key=)${_key}\$" <<<"$_loaded"; then
         _found=$((_found + 1))
       else
         _missing="$_missing $_key"
@@ -177,16 +185,21 @@ systemd_units ld_preload usbguard opensnitch aide udev drop_exec"
       bad; printf ' MISSING:%s\n' "$_missing"
     fi
 
-    # 2. Real events per key (CONFIG_CHANGE records are rule loads, not
-    #    hits -- only SYSCALL/EXECVE records count).
+    # 2. Real events per key. An event block (records separated by ----)
+    #    containing CONFIG_CHANGE is a rule LOAD -- every auditctl call
+    #    also writes a SYSCALL record, so counting record types alone
+    #    inflated every key into the hundreds. Only blocks WITHOUT
+    #    CONFIG_CHANGE that carry SYSCALL/EXECVE are real hits.
     for _key in drop_exec identity cron systemd_units ld_preload usbguard opensnitch; do
       label "$_key"
-      _hits=$(sudo ausearch -k "$_key" -i 2>/dev/null | grep -cE "^type=(SYSCALL|EXECVE)")
+      _hits=$(sudo ausearch -k "$_key" -i 2>/dev/null \
+        | awk -v RS='----' '!/CONFIG_CHANGE/ && /type=(SYSCALL|EXECVE)/ {n++} END{print n+0}')
       if [[ "$_hits" -eq 0 ]]; then
         ok; printf ' no events on record\n'
       else
         warn; printf ' %s event(s)' "$_hits"
-        _exe=$(sudo ausearch -k "$_key" -i 2>/dev/null | grep -E "^type=(EXECVE|PROCTITLE)" | tail -2 | head -1 | sed 's/.*proctitle=//;s/a0=//')
+        _exe=$(sudo ausearch -k "$_key" -i 2>/dev/null \
+          | awk -v RS='----' '!/CONFIG_CHANGE/ && /PROCTITLE/ {last=$0} END{if(last!="") {sub(/.*proctitle=/,"",last); print last}}')
         [[ -n "$_exe" ]] && printf '%s latest: %s%s' "$D" "$_exe" "$N"
         printf '\n'
       fi
@@ -195,16 +208,18 @@ systemd_units ld_preload usbguard opensnitch aide udev drop_exec"
     # 3. The AIDE integrity diff on demand (the one slow check, last).
     label "aide diff"
     _aide_out=$(sudo /home/nate/.nix-profile/bin/aide --check 2>&1)
+    _aide_rc=$?
     if grep -q "found differences" <<<"$_aide_out"; then
-      _add=$(sed -n 's/^Added entries: *//p'     <<<"$_aide_out")
-      _rem=$(sed -n 's/^Removed entries: *//p'   <<<"$_aide_out")
-      _chg=$(sed -n 's/^Changed entries: *//p'   <<<"$_aide_out")
+      # summary lines are two-space indented -- the anchor must allow it
+      _add=$(sed -n 's/^ *Added entries: *//p'    <<<"$_aide_out")
+      _rem=$(sed -n 's/^ *Removed entries: *//p'  <<<"$_aide_out")
+      _chg=$(sed -n 's/^ *Changed entries: *//p'  <<<"$_aide_out")
       warn; printf ' diffs: %s added, %s removed, %s changed -- review or rebase after deliberate changes\n' \
         "${_add:-0}" "${_rem:-0}" "${_chg:-0}"
-    elif grep -qE "No differences|AIDE successfully" <<<"$_aide_out"; then
+    elif [[ $_aide_rc -eq 0 ]]; then
       ok; printf ' clean, filesystem matches the baseline\n'
     else
-      warn; printf ' check produced no verdict (run it by hand to see)\n'
+      warn; printf ' check produced no verdict (exit %s) -- run it by hand\n' "$_aide_rc"
     fi
   else
     warn; printf ' deep checks skipped: no elevated credentials\n'
