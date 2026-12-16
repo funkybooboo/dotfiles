@@ -23,6 +23,13 @@
             # Not in Arch's official repos (AUR-only, excluded by policy),
             # so nix is the first tier that can serve it.
             aide
+            # usbguard-notifier: the USBGuard user surface (000611) --
+            # desktop pop-ups on device insert/allow/block, riding the
+            # session notification daemon. Upstream USBGuard has no GUI
+            # (the official Qt applet was removed); the wiki's
+            # substitutes are AUR-only, which the tier policy excludes,
+            # so nix is the first legit tier.
+            usbguard-notifier
             # digital: hneemann's digital circuit simulator. Not in Arch's
             # official repos, so nix is the first tier that can provide it.
             digital

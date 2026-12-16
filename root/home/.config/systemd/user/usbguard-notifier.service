@@ -1,0 +1,29 @@
+[Unit]
+# The notification leg of USBGuard (000608's user surface, 000611): a
+# login-time daemon that turns device events into desktop notifications
+# -- a blocked device pops up in the quickshell notification layer
+# instead of living only in the journal.
+Description=USBGuard device notifications
+Documentation=https://github.com/Cropi/usbguard-notifier
+
+After=graphical-session.target
+
+[Service]
+Type=simple
+# Absolute path: user units start with a minimal PATH that has no nix
+# profile on it (the herdr lesson). %h/.nix-profile is the stable
+# indirection -- it repoints on upgrade, where a /nix/store path would
+# pin one version.
+ExecStart=%h/.nix-profile/bin/usbguard-notifier
+
+# It speaks to the system usbguard daemon's IPC socket (wheel is
+# allowed in the daemon conf) and to the session's notification daemon
+# (quickshell). If either is not up yet at login, exit and let systemd
+# retry briefly rather than respawn forever.
+Restart=on-failure
+RestartSec=3
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Install]
+WantedBy=graphical-session.target
