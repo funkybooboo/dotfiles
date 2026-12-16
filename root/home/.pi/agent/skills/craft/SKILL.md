@@ -4,23 +4,17 @@ description: >
   The operator's coding and testing doctrine: naming, style, types,
   invariants, error paths, and the discipline for fixing, verifying, and
   building -- Rust's correctness discipline generalized to all languages.
-  Style: snake_case
-  variables, camelCase verb functions, PascalCase types, ALL_CAPS
-  constants, 4-space indent, explicit types, max 3 nesting levels, SRP,
-  DRY/KISS/YAGNI. Rules: make illegal states unrepresentable, parse don't
-  validate, newtype distinct meanings, immutability by default, errors as
-  values, Option over null, exhaustive matching, no hidden state machines,
-  quick fixes are harmful, prove work against the real artifact, build
-  rerunnable tools for non-trivial work, why-only comments. Per-language
-  idioms and substitutes in references/<language>.md; testing doctrine in
-  references/testing.md. Defaults for the operator's own projects; existing
-  project style guides and norms override them where the operator is not
-  the owner. Use when writing or reviewing any code or test, or when fixing
-  a bug. Triggers: writing code, code review, naming, style, design a type,
-  model data, error handling strategy, state machine, enum vs booleans,
-  newtype, RAII, exhaustive switch, refactor, debugging, quick fix, root
-  cause, verification, build a tool or script, comments, writing tests, test
-  review, flaky tests, coverage.
+  Illegal states unrepresentable, parse don't validate, newtype, errors as
+  values, exhaustive matching, no hidden state machines, quick fixes
+  harmful, why-only comments. Per-language idioms in
+  references/<language>.md; testing doctrine in references/testing.md.
+  Defaults for the operator's own projects; existing project conventions
+  override where the operator is not the owner. Use when writing or
+  reviewing any code or test, or when fixing a bug. Triggers: writing code,
+  code review, naming, style, design a type, model data, error handling,
+  state machine, newtype, refactor, debugging, quick fix, root cause,
+  verification, build a tool, comments, writing tests, test review, flaky
+  tests, coverage.
 ---
 
 # Programming rules
