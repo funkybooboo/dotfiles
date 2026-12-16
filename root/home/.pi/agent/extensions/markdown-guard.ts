@@ -31,6 +31,13 @@ function isMarkdown(target: string): boolean {
   return target.toLowerCase().endsWith(".md");
 }
 
+// Skill authoring is explicit operator work by definition: SKILL.md and
+// reference files under any skills/ directory pass without a filename
+// mention (the operator names the skill, not the file).
+function isHarnessAuthoring(target: string): boolean {
+  return /(^|\/)skills\//.test(target);
+}
+
 // Operator-solicited when the basename (with or without extension)
 // appears in any user message text in the session.
 function isSolicited(target: string, userTexts: string[]): boolean {
@@ -80,7 +87,7 @@ export default function (pi: ExtensionAPI) {
 
     if (isToolCallEventType("write", event)) {
       const target = event.input.path as string;
-      if (isMarkdown(target) && !fs.existsSync(target)) {
+      if (isMarkdown(target) && !isHarnessAuthoring(target) && !fs.existsSync(target)) {
         targets = [target];
       }
     } else if (isToolCallEventType("bash", event)) {
@@ -88,7 +95,7 @@ export default function (pi: ExtensionAPI) {
       const matches = [...command.matchAll(REDIRECT_MD_RE)];
       targets = matches
         .map((m) => m[1])
-        .filter((t) => !fs.existsSync(t));
+        .filter((t) => !isHarnessAuthoring(t) && !fs.existsSync(t));
     }
 
     if (targets.length === 0) return;
