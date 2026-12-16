@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# commit-msg hook: every commit cites the story it serves (the
+# erledigen discipline, ADR-017 there; the plans/README convention here).
+#
+# The commit message must carry a footer:
+#
+#     Story: DEB-2
+#     Story: DEB-1, DEB-2   (multiple, comma-separated)
+#
+# Wired by migration 000617 (git config core.hooksPath .githooks).
+# The escape hatch is --no-verify -- the rulebook records that its use
+# is a defect, not a convenience.
+
+set -uo pipefail
+
+MSG_FILE="${1:-}"
+[ -f "$MSG_FILE" ] || exit 0
+
+# merge commits and reverts carry their own record; squash-composed
+# messages keep the footer of the commits they fold
+if grep -qE '^# This is a merge|^# reverting' "$MSG_FILE" 2>/dev/null; then
+    exit 0
+fi
+
+if grep -qE '(^|\n)Story: DEB-[0-9]+(, DEB-[0-9]+)*$' "$MSG_FILE"; then
+    exit 0
+fi
+
+cat >&2 <<'EOF'
+commit rejected: no story footer
+
+Every commit cites the story it serves:
+
+    Story: DEB-2
+
+The stories live in plans/stories/ (see plans/README.md).
+EOF
+exit 1

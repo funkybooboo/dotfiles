@@ -5,8 +5,14 @@
 # instead of living only in the journal.
 Description=USBGuard device notifications
 Documentation=https://github.com/Cropi/usbguard-notifier
-
 After=graphical-session.target
+
+# Start-limit keys live in [Unit], NOT [Service] (the lint gate caught
+# the misplaced pair on its first run, 2026-12-16 -- systemd silently
+# ignores unknown section keys, so a misplaced backstop arms nothing;
+# the same class as the OnFailure lesson in aide-check.service).
+StartLimitIntervalSec=60
+StartLimitBurst=5
 
 [Service]
 Type=simple
@@ -22,8 +28,6 @@ ExecStart=%h/.nix-profile/bin/usbguard-notifier
 # retry briefly rather than respawn forever.
 Restart=on-failure
 RestartSec=3
-StartLimitIntervalSec=60
-StartLimitBurst=5
 
 [Install]
 WantedBy=graphical-session.target
