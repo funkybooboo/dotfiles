@@ -13,6 +13,13 @@
 #       stays -- prompt hygiene -- but the firewall was never the
 #       cause; the timing coincidence was the strict firewall going
 #       live the same hour.)
+# Note: glibc reads gai.conf ONCE PER PROCESS (the first getaddrinfo
+#       call) -- a long-running daemon keeps the pre-deploy policy
+#       until restarted. The nix-daemon is exactly such a process, so
+#       this migration restarts it; deploying the file alone changed
+#       nothing for the one consumer that needed it (caught live
+#       2026-12-15: the upgrade kept failing after deploy until the
+#       daemon restarted).
 # Note: gai.conf affects address SELECTION only. IPv6-only
 #       destinations (the tailnet's fd7a: names) have no IPv4
 #       alternative and are untouched.
@@ -27,6 +34,16 @@
 section "gai.conf IPv4 preference"
 
 deploy_etc_file "$DOTFILES_ROOT_ETC/gai.conf" "/etc/gai.conf" 644
+
+# The one long-running consumer that caches the old policy.
+if systemctl list-unit-files 2>/dev/null | grep -q '^nix-daemon\.service'; then
+  if sudo systemctl restart nix-daemon 2>/dev/null; then
+    ok "nix-daemon restarted (it caches gai.conf at first resolution)"
+  else
+    warn "nix-daemon restart failed -- IPv4 preference not active for it"
+    _add_warning "gai.conf deployed but nix-daemon not restarted; nix downloads may still stall"
+  fi
+fi
 
 # Sanity: the preference line must be present and uncommented.
 if grep -qE '^precedence ::ffff:0:0/96' /etc/gai.conf 2>/dev/null; then
