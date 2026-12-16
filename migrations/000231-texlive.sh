@@ -24,6 +24,7 @@ if command -v xelatex >/dev/null 2>&1; then
   ok "xelatex available"
 else
   warn "xelatex not on PATH after install (log out/in or rehash shell)"
+  _add_warning "xelatex not on PATH after texlive install; log out/in or rehash the shell"
 fi
 
 ok "texlive"
