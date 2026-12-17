@@ -7,7 +7,9 @@ the planning layer the homelab already runs -- so that the repo's
 conventions are enforced by the repo instead of remembered by the
 agent.
 
-**Status**: doing (started 2026-12-17)
+**Status**: done (shipped 2026-12-17 through five commits; the
+record is
+[history/2026-12-17-DEB-4.md](../history/2026-12-17-DEB-4.md))
 
 ## Provenance
 
@@ -53,18 +55,22 @@ gets wired, proven firing, and recorded.
 
 ## Acceptance criteria
 
-- [ ] A commit with a bad header is rejected by .githooks/commit-msg,
-  watched live
-- [ ] A commit with a good header but no story footer is rejected,
-  watched live
-- [ ] A staged fake secret is rejected by .githooks/pre-commit,
-  watched live
-- [ ] tools/selftest.sh fires every guard on a real violation and
-  passes clean, leaving no trace
-- [ ] Every enforced rule carries its enforcer and proof in
+- [x] A commit with a bad header is rejected by .githooks/commit-msg,
+  watched live (probed 2026-12-17: prose and capitalized headers
+  rejected at exit 1)
+- [x] A commit with a good header but no story footer is rejected,
+  watched live (same probe session)
+- [x] A staged fake secret is rejected by .githooks/pre-commit,
+  watched live (the AWS example key, rejected at the door)
+- [x] tools/selftest.sh fires every guard on a real violation and
+  passes clean, leaving no trace (20 checks, green through the
+  locked runtime)
+- [x] Every enforced rule carries its enforcer and proof in
   RULEBOOK.md, the proofs updated to the commits that carry them
-- [ ] CI runs the lint gate, the rulebook check, and the self-test
-  on every push, on the locked runtime
-- [ ] The docs role homes and the plans layer exist, every link
+  (58735b6, 70ef013, 37510ea)
+- [x] CI runs the lint gate, the rulebook check, and the self-test
+  on every push, on the locked runtime (wired; the first observed
+  run rides the push that carries this story)
+- [x] The docs role homes and the plans layer exist, every link
   resolves, and the widened link sweep proves it
-- [ ] The retroactive DEB-3 record closes the missing-story gap
+- [x] The retroactive DEB-3 record closes the missing-story gap

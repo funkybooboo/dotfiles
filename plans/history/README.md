@@ -34,5 +34,6 @@ ledger's vacuous pass found and killed.
 The template adoption: the repo joins the shape the homelab took
 through its OPS-74..78 series -- commitlint, the rulebook at the
 root, the guards' self-test, docs role homes, the plans layer, the
-locked runtime, CI. The record: DEB-4, in
-[stories/DEB-4-template-adoption.md](../stories/DEB-4-template-adoption.md).
+locked runtime, CI. The record:
+[2026-12-17-DEB-4.md](2026-12-17-DEB-4.md); the story:
+[DEB-4](../stories/DEB-4-template-adoption.md).

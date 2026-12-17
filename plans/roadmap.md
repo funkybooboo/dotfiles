@@ -13,9 +13,8 @@ For how work flows from here:
 
 ## Now
 
-- [DEB-4](./stories/DEB-4-template-adoption.md) -- the template
-  adoption: the guards, the docs role homes, the plans layer, the
-  locked runtime, CI. In flight.
+Nothing in flight. The queue's top item is the operator's to
+schedule, not the agent's.
 
 ## Next
 
