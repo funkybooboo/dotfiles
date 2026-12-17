@@ -22,7 +22,7 @@ if grep -qE '^# This is a merge|^# reverting' "$MSG_FILE" 2>/dev/null; then
     exit 0
 fi
 
-if grep -qE '(^|\n)Story: DEB-[0-9]+(, DEB-[0-9]+)*$' "$MSG_FILE"; then
+if grep -qE '^Story: DEB-[0-9]+(, DEB-[0-9]+)*$' "$MSG_FILE"; then
     exit 0
 fi
 

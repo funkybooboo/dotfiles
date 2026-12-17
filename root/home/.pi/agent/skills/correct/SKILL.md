@@ -61,10 +61,11 @@ change.
    run the new check against the real historical defect and watch it
    fire; a check nobody watched fire is a guess. Record the ledger row.
 2. **Sweep (on request, or when the reflex cannot classify).** Run the
-   repo's `tools/mine.sh` (install from this skill's `assets/toolkit/`
-   first if absent, following the repo's script conventions), group
-   the output into classes at two-plus occurrences, then run the
-   reflex per class.
+   repo's `tools/mine.sh` (every repo created from the template --
+   ~/Projects/template -- already carries it; a repo without it gets
+   `tools/` copied in from the template, following that repo's script
+   conventions), group the output into classes at two-plus
+   occurrences, then run the reflex per class.
 
 Report: each class with its evidence, the mechanism chosen, why
 every less skippable one didn't work, and the user-visible behavior
@@ -72,8 +73,8 @@ the class breaks.
 
 ## The ledger
 
-Each repo keeps this table at the bottom of its AGENTS.md, managed by
-`tools/ledger.sh` (from `assets/toolkit/`; `add`, `list`, `check`):
+Each repo keeps this table in `ledger.md` at the repo root, managed by
+`tools/ledger.sh` (`add`, `list`, `check`; carried by the template):
 
 | rule | enforcer | proof |
 |---|---|---|

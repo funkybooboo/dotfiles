@@ -50,6 +50,10 @@ or reviewing any code, decide which conventions govern the codebase:
    introduce a new pattern, dependency, or convention without explicit
    approval -- and there must be a concrete, defensible reason for the
    proposal. "It's how the operator would write it" is not a reason.
+4. **Repos created from the template** (~/Projects/template) already
+   carry this doctrine in-repo: the AGENTS.md router, ledger.md, the
+   writing standard, the story discipline. Read the repo's own files
+   first -- they are the authority, and this skill is the fallback.
 
 When this skill conflicts with a project's established conventions, the
 project wins; flag the conflict to the operator instead of silently picking
