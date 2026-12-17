@@ -65,6 +65,17 @@ list)
     table_rows
     ;;
 check)
+    # A vacuous pass is the worst failure mode a check has. The DEB-2
+    # port shipped its six seeded rows under a "### Rule ledger" heading
+    # while the marker this tool reads is "## Rule ledger" -- table_rows
+    # found nothing, and check reported "ledger clean" for days (found
+    # during the DEB-3 close-out, 2026-12-16). No rows found is a failure,
+    # always.
+    _rows=$(table_rows || true)
+    if [ -z "$_rows" ]; then
+        printf '    [FAIL]  no rows under "%s" -- marker missing or table empty\n' "$MARKER"
+        die "ledger check failed: ledger not found (marker '$MARKER' absent or table empty)"
+    fi
     _fail=0
     while IFS= read -r row; do
         [ -z "$row" ] && continue
@@ -83,7 +94,7 @@ check)
                 _fail=$((_fail + 1))
             fi
         fi
-    done < <(table_rows)
+    done <<< "$_rows"
     if [ "$_fail" -gt 0 ]; then
         die "ledger check failed: ${_fail} row(s) incomplete or expired"
     fi
