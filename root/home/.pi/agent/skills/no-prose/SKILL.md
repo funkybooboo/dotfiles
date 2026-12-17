@@ -24,8 +24,9 @@ before and after.
 - **Restates code, types, or an existing check.** Delete. The enforcer
   already carries it; prose beside a check goes stale and misleads.
 - **Mechanically enforceable.** Convert to the least skippable
-  mechanism (see the correct skill's ordering), prove the check fires
-  on a real violation, then delete the replaced prose. Never leave
+  mechanism (the ordering lives in the template repo's fix doc,
+  docs/dev/workflows/fix.md), prove the check fires on
+  a real violation, then delete the replaced prose. Never leave
   prose beside its replacement.
 - **Irreducible judgment.** Keep it, in one line, with the reason it
   cannot be enforced.

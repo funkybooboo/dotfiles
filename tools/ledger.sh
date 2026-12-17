@@ -20,8 +20,9 @@
 #   tools/ledger.sh list
 #   tools/ledger.sh check
 #
-# Ported from the erledigen repo's toolkit (the correct skill's ledger
-# pattern), pointed at this repo's rulebook instead of AGENTS.md.
+# Ported from the erledigen repo's toolkit (the rule->enforcer
+# pattern the template repo now carries in tools/ and
+# docs/dev/workflows/fix.md), pointed at this repo's rulebook
 
 set -euo pipefail
 
