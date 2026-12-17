@@ -1,6 +1,24 @@
 #!/usr/bin/env bash
-# Pre-commit hook: prevent secrets from being committed
-set -euo pipefail
+# Pre-commit hook: secrets first, then the repo lint gate.
+#
+# Keep this fast -- it runs on every commit. The lint gate is the
+# same one CI runs, so local green means CI green. The escape hatch
+# is --no-verify -- using it is a recorded exemption in
+# RULEBOOK.md, not a convenience.
+#
+# The secret scan is this repo's own (kept by DEB-4 in preference to
+# the template's gitleaks: the pattern list plus the .tmpl and
+# key-file rules carry dotfiles-specific teeth a generic scanner
+# does not). The lint gate run below is the template's doctrine:
+# the hooks and CI judge every commit with the same command.
+
+REPO_ROOT="$(git rev-parse --show-toplevel)"
+
+# the locked runtime: tools/lib.sh re-execs under the pinned bash
+# and puts the profile's tools on PATH
+source "$REPO_ROOT/tools/lib.sh"
+
+set -uo pipefail
 
 RED='\033[0;31m'
 NC='\033[0m'
@@ -50,5 +68,8 @@ if [[ $found_secrets -eq 1 ]]; then
     echo "Move secrets to secretmgr templates ({{ secret:... }}) or add to .gitignore."
     exit 1
 fi
+
+# 2. The repo lint gate -- the same command CI runs.
+"$REPO_ROOT/tools/lint.sh" || exit 1
 
 exit 0

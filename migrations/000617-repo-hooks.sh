@@ -3,12 +3,15 @@
 # Config:   git config core.hooksPath .githooks (the commit-msg Story footer)
 # Enables:  --
 # Note: the erledigen repo's tooling, ported to this repo's shape (a
-#       bash-migrations repo, no node stack):
-#         tools/ledger.sh  -- the rule->enforcer->proof table, at the
-#                             bottom of docs/migrations.md
+#       bash-migrations repo, no node stack), since grown by the
+#       template adoption (DEB-4):
+#         tools/rulebook.sh -- the rule->enforcer->proof table in
+#                             RULEBOOK.md at the repo root
+#         tools/commitlint.sh -- the header and story-footer rules
 #         tools/lint.sh    -- the repo's own lint gate (shell syntax,
-#                             json, ascii, systemd-analyze, the rule-9
-#                             grep-c trap scan, the ledger check)
+#                             json, ascii, systemd-analyze, the
+#                             grep-c trap scan, the rulebook check)
+#         tools/selftest.sh -- the guards fire on real violations
 #         tools/mine.sh    -- the correction-commit enumerator
 #         .githooks/commit-msg -- every commit cites its story
 #       The hooksPath config is MACHINE-local git state, so it rides a

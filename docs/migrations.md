@@ -613,8 +613,9 @@ themselves were deleted -- git history owns them.
    its LAST command; judge the command that matters, not the tail.
 
 The rule ledger -- every rule this repo has learned, with its enforcer
-and its proof commit -- lives at the bottom of this file, where
-`tools/ledger.sh` owns it.
+and its proof commit -- lives in RULEBOOK.md at the repo root, where
+`tools/rulebook.sh` owns it. (It was born at the bottom of this file
+and moved to the root by DEB-4, the template adoption.)
 
 ## Snapshots and restore
 
@@ -718,17 +719,3 @@ but stays inert until the operator trips firmware Setup Mode and runs
 `sbctl enroll-keys -m`. There is no deferred software: the fleet-lockdown
 block (USBGuard 000608, OpenSnitch 000609, AIDE 000610, notifier 000611,
 `sec` 000612, sbctl staging 000613) is deployed and live.
-
-## Rule ledger
-
-| rule | enforcer | proof |
-|---|---|---|
-| grep counts in command-substitution contexts carry or-true (grep exits 1 on zero matches) | tools/lint.sh grep-c trap scan | 673ef1e |
-| every commit cites its story | .githooks/commit-msg | 3de6388 |
-| tracked units are systemd-analyze clean before deploy | tools/lint.sh unit scan | 6fe5df1 |
-| tracked json is valid before commit | tools/lint.sh json scan | 8729d59 |
-| agent-written content is ascii | tools/lint.sh ascii scan (vendored math allowlisted by path) | 77c4e43 |
-| shell files parse before commit | tools/lint.sh bash -n sweep | 487f0d6 |
-| the docs agree with the migration tree: stated count matches disk, relative links resolve, migration numbers are unique | tools/lint.sh docs-drift checks | 6a001c0 |
-| every migration the docs reference exists (no phantoms), and every migration in the tree is documented | tools/lint.sh docs-truth scans | 6a001c0 |
-| a check that finds nothing fails, never passes -- the vacuous ledger pass ran for days | tools/ledger.sh empty-ledger guard | 3460a78 |

@@ -8,10 +8,12 @@
 # defect: bash -n (the 000604 quoting), JSON validity (the seeded rule
 # files), ASCII (the standing agent-content rule), systemd-analyze (the
 # misplaced OnFailure that the homelab's lint caught and this repo's own
-# gate now covers), the grep-c trap scan (rule 9), the ledger check, and
-# the docs checks (drift: count, links, duplicate numbers; truth: phantom
-# references, coverage -- DEB-3, whose first run fired on every class at
-# once).
+# gate now covers), the grep-c trap scan (rule 9, migrations and tools
+# alike), the rulebook check, and the docs checks (drift: count, links,
+# duplicate numbers; truth: phantom references, coverage -- DEB-3,
+# whose first run fired on every class at once), plus the repo-prose
+# link sweep (every tracked doc's relative links resolve -- the DEB-4
+# widening; deployed content under root/ is not the repo's prose).
 #
 # Vendored non-ASCII content (the statechart skill's functional math
 # symbols) is allowlisted by path, not by exception.
@@ -81,9 +83,11 @@ while IFS= read -r u; do
 done < <(git ls-files 'root/etc/systemd/system/*.service' 'root/etc/systemd/system/*.timer' 'root/home/.config/systemd/user/*.service' 'root/home/.config/systemd/user/*.timer')
 [ $_bad -eq 0 ] && ok "all tracked units verify clean"
 
-# 5. The grep-empty trap (rulebook rule 9): any `grep -c` inside a
-#    command substitution or arithmetic context must carry `|| true`.
-step "grep-c trap scan (rule 9)"
+# 5. The grep-empty trap (rulebook: grep exits 1 on zero matches): any
+#    `grep -c` inside a command substitution or an assignment must carry
+#    `|| true` -- in migrations, tools, and hooks alike (DEB-4 widened
+#    the sweep from migrations-only to the whole guard surface).
+step "grep-c trap scan"
 _bad=0
 while IFS= read -r line; do
     f=$(printf '%s' "$line" | cut -d: -f1)
@@ -91,9 +95,12 @@ while IFS= read -r line; do
     content=$(sed -n "${n}p" "$f")
     case "$content" in
     *'|| true'*|*'|| {*'*) continue ;;
-    *) fail "grep -c without or-true: $f:$n -- $content" ; _bad=1 ;;
+    *)
+        fail "grep -c without or-true: $f:$n -- $content"
+        _bad=1
+        ;;
     esac
-done < <(grep -rn 'grep -c' migrations/ .githooks/ 2>/dev/null | grep -E '\$\(|_COUNT=|=' | grep -v '|| true')
+done < <(grep -rn 'grep -c' migrations/ tools/ .githooks/ 2>/dev/null | grep -E '\$\(|=[^=]' | grep -v '|| true')
 [ $_bad -eq 0 ] && ok "no unguarded grep -c in command-substitution contexts"
 
 # 6. Docs drift: the docs must agree with the migration tree. All three
@@ -112,8 +119,11 @@ if [ "$_count_doc" != "$_count_disk" ]; then
     _bad=1
 fi
 
-# 6b. Relative markdown links must resolve to files that exist. External
-#     URLs, mailto, and same-page anchors are skipped.
+# 6b. Relative markdown links must resolve to files that exist, in
+#     every tracked doc that is the repo's own prose (deployed content
+#     under root/ is somebody else's tree -- vendored skills, shipped
+#     configs -- and not this gate's to judge). External URLs, mailto,
+#     and same-page anchors are skipped.
 while IFS= read -r _pair; do
     _file=${_pair%%:*}
     _target=${_pair#*:}
@@ -122,14 +132,19 @@ while IFS= read -r _pair; do
         _bad=1
     fi
 done < <(
-    for _f in README.md docs/*.md plans/README.md; do
+    for _f in $(git ls-files '*.md' | grep -v '^root/'); do
         _dir=$(dirname "$_f")
         grep -oE '\]\([^)]+\)' "$_f" 2>/dev/null \
             | tr -d ']()' \
             | grep -vE '^https?://|^mailto:' \
             | while IFS= read -r _t; do
                 _t=${_t%%#*}
-                [ -n "$_t" ] && printf '%s:%s/%s\n' "$_f" "$_dir" "$_t"
+                [ -n "$_t" ] || continue
+                case "$_dir" in
+                .) _p="${_t#./}" ;;
+                *) _p="$_dir/$_t" ;;
+                esac
+                printf '%s:%s\n' "$_f" "$_p"
               done
     done
 )
@@ -144,12 +159,14 @@ if [ -n "$_dup" ]; then
 fi
 [ $_bad -eq 0 ] && ok "docs agree with the migration tree"
 
-# 7. The rule ledger: every rule has an enforcer and a live proof.
-step "rule ledger"
-if tools/ledger.sh check; then
+# 7. The rulebook: every rule has an enforcer and a live proof, and
+#    the table is never empty (the vacuous-pass scar lives in
+#    tools/rulebook.sh's header).
+step "rulebook"
+if tools/rulebook.sh check; then
     :
 else
-    fail "ledger check"
+    fail "rulebook check"
 fi
 
 # 8. Docs truth: every migration number referenced in the docs must exist

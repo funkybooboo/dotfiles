@@ -12,8 +12,9 @@ dotfiles/
 |-- setup.sh          # post-reboot: secrets, repos, NAS, project clone/refresh
 |-- migrations/       # NNNNNN-name.sh, idempotent, each owns one concern
 |-- tools/            # the repo's own gates and helpers:
-|                     #   lint.sh (the pre-commit gate), ledger.sh
-|                     #   (rule -> enforcer -> proof table), mine.sh
+|                     #   lint.sh (the pre-commit gate), rulebook.sh
+|                     #   (RULEBOOK.md's table), commitlint.sh,
+|                     #   selftest.sh (the guards' self-test), mine.sh
 |-- plans/            # the repo's work records: DEB-nn stories
 |-- .githooks/        # commit-msg: every commit cites its story (000617)
 |-- sources/          # git submodules: consumed in place or built from source
