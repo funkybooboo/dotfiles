@@ -1,0 +1,30 @@
+root = true
+
+# Default settings for all files
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+# Web and data files
+[*.{json,yml,yaml,toml}]
+indent_size = 2
+
+# Lua (nvim and hypr configs)
+[*.lua]
+indent_size = 4
+
+# Shell scripts (the house style is 4-space)
+[*.{sh,bash}]
+indent_size = 4
+
+# Markdown keeps line-internal trailing double-space line breaks
+[*.md]
+trim_trailing_whitespace = false
+
+# Fish
+[*.fish]
+indent_size = 4

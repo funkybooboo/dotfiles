@@ -79,3 +79,6 @@ root/home/.gnupg/*
 
 node_modules/
 
+
+# The repo devenv profile (generated state; the lock is tracked)
+.devenv/

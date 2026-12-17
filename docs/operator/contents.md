@@ -8,6 +8,8 @@ Layout of this repo and the scripts it installs.
 dotfiles/
 |-- flake.nix         # nix packages (allowUnfree, pinned nixpkgs)
 |-- flake.lock        # pinned nixpkgs revision
+|-- devenv.nix        # the guards' locked runtime + the guard tasks
+|-- devenv.lock       # pinned nixpkgs for the guard runtime
 |-- migrate.sh        # preflight -> run migrations in order -> summary
 |-- setup.sh          # post-reboot: secrets, repos, NAS, project clone/refresh
 |-- migrations/       # NNNNNN-name.sh, idempotent, each owns one concern
@@ -18,6 +20,8 @@ dotfiles/
 |-- plans/            # the planning layer: roadmap, stories, specs,
 |                     #   adrs, open questions, dated history
 |-- RULEBOOK.md       # every enforced rule, its enforcer, its proof
+|-- AGENTS.md         # the router for AI assistants working here
+|-- .github/          # CI: the same guard commands, on the locked runtime
 |-- .githooks/        # pre-commit (secrets + the lint gate),
 |                     #   commit-msg (the message rules) (000617)
 |-- sources/          # git submodules: consumed in place or built from source

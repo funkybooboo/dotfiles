@@ -13,7 +13,8 @@ check, or when something just fired and you want to know what.
 | `.githooks/commit-msg` | every commit | the message, via `tools/commitlint.sh` |
 | `tools/lint.sh` | pre-commit, and CI on every push | shell syntax, JSON, ASCII, systemd units, the grep-c trap, docs drift and truth, the rulebook |
 | `tools/selftest.sh` | before landing a guard change, and CI on every push | fires every guard on a real violation, then passes clean |
-| `tools/rulebook.sh check` | inside the lint gate | every enforced rule has an enforcer and a live proof; the table is never empty |
+| `tools/rulebook.sh check` | inside the lint gate, and CI | every enforced rule has an enforcer and a live proof; the table is never empty |
+| CI (`.github/workflows/ci.yml`) | every push and PR | the lint gate, the rulebook check, the self-test -- the same commands on the same locked runtime, so local green means CI green |
 
 Hooks are wired by migration 000617 (`git config core.hooksPath
 .githooks`); a fresh clone gets the same discipline on its first
@@ -57,3 +58,24 @@ violations, watches each check fire and name its violation, cleans
 up, and passes the full gate. Run it after changing any guard; CI
 runs it on every push. A check that stops firing is caught by the
 self-test, not by the next real defect.
+
+## The locked runtime
+
+Everything the guards invoke -- bash, the text utilities, git,
+python, systemd-analyze -- comes from `devenv.nix`, hash-locked by
+`devenv.lock`, never from the machine. The guard tasks are the
+front door:
+
+```
+devenv shell                        # one-time: build the profile + wire the hooks
+devenv tasks run guard:lint
+devenv tasks run guard:rulebook-check
+devenv tasks run guard:selftest
+```
+
+`tools/lib.sh` makes the lock real from any shell: it re-execs its
+caller under the pinned bash and puts the profile's bin first on
+PATH, so a commit from a bare shell runs on the locked runtime
+without anyone entering the shell first. CI installs the same
+lock, so the commands the hooks ran locally are the commands CI
+runs.
