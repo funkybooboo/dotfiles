@@ -28,8 +28,8 @@ real defect; add the row. The full method lives in
 | rule | enforcer | proof |
 |---|---|---|
 | every commit cites its story: a Story: DEB-nn footer | tools/commitlint.sh via .githooks/commit-msg | 3de6388 (the rule since 000617, watched live since; commitlint carries it from DEB-4) |
-| the commit header opens with the story or the topic it serves: DEB-nn or a lowercase topic, then a colon | tools/commitlint.sh via .githooks/commit-msg | DEB-4 (new teeth; the self-test fires each bad shape) |
-| no secrets in commits: token patterns, private-key files, and secret configs without their .tmpl form are rejected staged | .githooks/pre-commit | DEB-4 (probed live 2026-12-17: a staged fake key rejected at exit 1) |
+| the commit header opens with the story or the topic it serves: DEB-nn or a lowercase topic, then a colon | tools/commitlint.sh via .githooks/commit-msg | 58735b6 (new teeth; its own header passed through it, and the self-test fires each bad shape) |
+| no secrets in commits: token patterns, private-key files, and secret configs without their .tmpl form are rejected staged | .githooks/pre-commit | 58735b6 (probed live 2026-12-17: a staged fake key rejected at exit 1) |
 | every shell file parses before it can land (migrations, tools, hooks) | tools/lint.sh (bash -n) | 487f0d6 |
 | every tracked JSON file is valid | tools/lint.sh | 8729d59 |
 | agent-written content is ASCII only (vendored math symbols and operator-authored glyphs allowlisted by path) | tools/lint.sh | 77c4e43 |
@@ -38,5 +38,5 @@ real defect; add the row. The full method lives in
 | the docs agree with the migration tree: stated count matches disk, relative links resolve, migration numbers are unique | tools/lint.sh (docs-drift checks) | 6a001c0 |
 | every migration the docs reference exists (no phantoms), and every migration in the tree is documented | tools/lint.sh (docs-truth checks) | 6a001c0 |
 | a check that finds nothing fails, never passes -- the vacuous ledger pass ran for days | tools/rulebook.sh check (empty-table guard) | 3460a78 |
-| the runtime is locked: every tool the guards invoke comes from devenv.nix, never the machine | tools/lib.sh re-exec under the pinned bash + CI on the locked runtime | DEB-4 (the runtime commit) |
-| every guard's proof is rerunnable from one command | tools/selftest.sh via the guard tasks + CI | DEB-4 (the guards' commit) |
+| the runtime is locked: every tool the guards invoke comes from devenv.nix, never the machine | tools/lib.sh re-exec under the pinned bash + CI on the locked runtime | 70ef013 (the profile builds from cache and the guard tasks run green through it) |
+| every guard's proof is rerunnable from one command | tools/selftest.sh via the guard tasks + CI | 58735b6 (20 checks, all green, no trace left) |
