@@ -37,6 +37,7 @@ The operator home, by when you would read it:
 | [`operator/secrets.md`](./operator/secrets.md) | the vault, `secretmgr`, what never lands in git |
 | [`operator/nas_and_gaming.md`](./operator/nas_and_gaming.md) | sync timers, Steam and Proton |
 | [`operator/contents.md`](./operator/contents.md) | the repository layout and the scripts it ships |
+| [`operator/hyprland.md`](./operator/hyprland.md) | before touching the Hyprland/Quickshell/Waybar config, or when a keybind, drag, tray, or notification misbehaves |
 
 Everything the repo enforces is registered in [`RULEBOOK.md`](../RULEBOOK.md).
 Decisions already made are ADRs in [plans/adrs/](../plans/adrs/README.md); decisions not yet made are [plans/open-questions.md](../plans/open-questions.md).
