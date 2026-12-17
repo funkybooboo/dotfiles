@@ -26,7 +26,7 @@ running Podman container images.
 
 ## Migrations
 
-180 migrations grouped by concern; every one is listed under its range below.
+178 migrations grouped by concern; every one is listed under its range below.
 `ls migrations/` for the raw list. The notes are the doc of record: a
 migration that is not listed here does not exist as far as the docs are
 concerned, and `tools/lint.sh` enforces exactly that (count, phantom
@@ -382,14 +382,6 @@ themselves were deleted -- git history owns them.
   "fsconfig() failed: NFS: mount program didn't pass remote address" --
   first hit running the homelab legacy extraction's read-only pulls from the
   truenas exports)
-- `000589` ansible -- the homelab IaC engine (pacman; drives the PVE cluster
-  declaratively from ~/Projects/homelab -- make converge/update/verify)
-- `000590` homelab-maintenance -- the ansible collections
-  (community.proxmox, ansible.posix, community.general, oxlorg.opnsense) so
-  a fresh machine can run the homelab maintenance loop after cloning the
-  repo; installs from the repo's ansible/requirements.yml when present, else
-  the known set; the loop's secrets stay the operator's: local/*.env is never
-  machine-migrated
 - `000591` homelab-watch -- off-cluster node-down watcher -> the ntfy
   homelab topic; debbie pings the 4 x86 nodes every 5 min via a systemd USER
   timer + lingering and pushes state changes to the phone -- born from
