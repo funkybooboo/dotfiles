@@ -12,7 +12,7 @@ cd ~/dotfiles
 ./setup.sh      # secrets, project repos, NAS sync
 ```
 
-Installing onto a bare machine instead? See [docs/install.md](docs/install.md).
+Installing onto a bare machine instead? See [docs/operator/install.md](docs/operator/install.md).
 
 ## How it works
 
@@ -28,16 +28,24 @@ project repos, NAS sync.
 
 ## Documentation
 
-- [Install](docs/install.md) -- quick start, archinstall from scratch, what to back up first
-- [Migrations](docs/migrations.md) -- how `migrate.sh` works, writing one, snapshots and rollback
-- [Packages](docs/packages.md) -- which install tier to reach for, and when nix is the right one
+The docs are organized by who reads them -- the [index](docs/README.md)
+maps the homes. For the operator, running the machine:
+
+- [Install](docs/operator/install.md) -- quick start, archinstall from scratch, what to back up first
+- [Migrations](docs/operator/migrations.md) -- how the migration run works, writing one, snapshots and rollback
+- [Packages](docs/operator/packages.md) -- which install tier to reach for, and when nix is the right one
 - Keybindings -- every bind; the file (`docs/keybindings.md`) is generated
   on the machine by `hypr-keybindings-doc` (needs Hyprland running), so it
-  is deliberately not tracked and not linked -- see [Install](docs/install.md)
-- [Contents](docs/contents.md) -- repository layout and the scripts it ships
-- [Secrets](docs/secrets.md) -- vault, `secretmgr`, what never lands in git
-- [NAS and gaming](docs/nas_and_gaming.md) -- sync timers, Steam and Proton
-- [Plans](plans/README.md) -- this repo's own work records (DEB-nn stories)
+  is deliberately not tracked and not linked -- see [Install](docs/operator/install.md)
+- [Contents](docs/operator/contents.md) -- repository layout and the scripts it ships
+- [Secrets](docs/operator/secrets.md) -- vault, `secretmgr`, what never lands in git
+- [NAS and gaming](docs/operator/nas_and_gaming.md) -- sync timers, Steam and Proton
+
+For anyone changing this repo: the [workflows](docs/dev/workflows/README.md),
+the [standards](docs/dev/standards/documentation.md), and the enforced rules
+in [RULEBOOK.md](RULEBOOK.md).
+
+- [Plans](plans/README.md) -- the planning layer: roadmap, stories, records, open questions
 
 ## License
 

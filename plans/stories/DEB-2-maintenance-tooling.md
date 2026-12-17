@@ -22,4 +22,4 @@ As the operator, I want every maintenance run to be honest -- waits that report 
 - [x] erlang-ls installs, runs, and stops the editor and migrate errors
 - [x] A migrate run updates plugins and the mason registry, and the lockfile diff is committable state
 - [x] The next editor session's news alert carries the breaking-change notes
-- [x] Every rule learned tonight lives in docs/migrations.md as a named rule with its worked example
+- [x] Every rule learned tonight lives in docs/operator/migrations.md as a named rule with its worked example

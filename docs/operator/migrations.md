@@ -613,9 +613,10 @@ themselves were deleted -- git history owns them.
    its LAST command; judge the command that matters, not the tail.
 
 The rule ledger -- every rule this repo has learned, with its enforcer
-and its proof commit -- lives in RULEBOOK.md at the repo root, where
-`tools/rulebook.sh` owns it. (It was born at the bottom of this file
-and moved to the root by DEB-4, the template adoption.)
+and its proof commit -- lives in [RULEBOOK.md](../../RULEBOOK.md) at
+the repo root, where `tools/rulebook.sh` owns it. (It was born at the
+bottom of this file and moved to the root by DEB-4, the template
+adoption.)
 
 ## Snapshots and restore
 

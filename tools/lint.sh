@@ -111,11 +111,11 @@ done < <(grep -rn 'grep -c' migrations/ tools/ .githooks/ 2>/dev/null | grep -E 
 step "docs drift (count, links, numbers)"
 _bad=0
 
-# 6a. The migration count stated in docs/migrations.md must match disk.
-_count_doc=$(grep -oE '[0-9]+ migrations' docs/migrations.md | head -1 | cut -d' ' -f1 || true)
+# 6a. The migration count stated in docs/operator/migrations.md must match disk.
+_count_doc=$(grep -oE '[0-9]+ migrations' docs/operator/migrations.md | head -1 | cut -d' ' -f1 || true)
 _count_disk=$(ls migrations/[0-9][0-9][0-9][0-9][0-9][0-9]-*.sh 2>/dev/null | wc -l)
 if [ "$_count_doc" != "$_count_disk" ]; then
-    fail "migration count: docs/migrations.md says ${_count_doc:-none}, disk has ${_count_disk}"
+    fail "migration count: docs/operator/migrations.md says ${_count_doc:-none}, disk has ${_count_disk}"
     _bad=1
 fi
 
@@ -177,18 +177,18 @@ _bad=0
 while IFS= read -r n; do
     [ -n "$n" ] || continue
     ls migrations/"$n"-*.sh >/dev/null 2>&1 || { fail "docs reference $n but no migrations/$n-*.sh exists"; _bad=1; }
-done < <(grep -hoE '\b000[0-9]{3}\b' README.md docs/*.md 2>/dev/null | sort -u)
+done < <(grep -hoE '\b000[0-9]{3}\b' README.md docs/operator/*.md 2>/dev/null | sort -u)
 [ $_bad -eq 0 ] && ok "every referenced migration exists"
 
 # 9. Docs truth: every migration in the tree must appear in
-#    docs/migrations.md (DEB-3: roughly a hundred migrations had never been
+#    docs/operator/migrations.md (DEB-3: roughly a hundred migrations had never been
 #    documented at all -- the notes section is now complete, and this check
 #    keeps it that way).
 step "docs truth: every migration documented"
 _bad=0
 while IFS= read -r f; do
     _n=$(basename "$f" | cut -c1-6)
-    grep -q "$_n" docs/migrations.md 2>/dev/null || { fail "$_n undocumented: $(basename "$f")"; _bad=1; }
+    grep -q "$_n" docs/operator/migrations.md 2>/dev/null || { fail "$_n undocumented: $(basename "$f")"; _bad=1; }
 done < <(ls migrations/[0-9]*.sh 2>/dev/null)
 [ $_bad -eq 0 ] && ok "all migrations documented"
 

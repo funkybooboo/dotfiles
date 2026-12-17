@@ -23,7 +23,7 @@ a reader looks for, and the root is where they look. When a defect
 appears: fix the class, not the instance; escalate the enforcer to
 the least skippable mechanism that works; prove it fires on the
 real defect; add the row. The full method lives in
-docs/dev/workflows/fix.md.
+[docs/dev/workflows/fix.md](docs/dev/workflows/fix.md).
 
 | rule | enforcer | proof |
 |---|---|---|

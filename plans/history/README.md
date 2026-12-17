@@ -1,0 +1,38 @@
+# History
+
+The story of this repo: what has happened, in order.
+Each shipped story has its own dated record in this directory; this
+file carries the flow that connects them.
+When you would read this: wondering how debbie's repo got here, or
+placing a dated record in its era.
+
+## The hand-rolled years (before 2026-12)
+
+A thousand commits of migrations for one Arch machine: software
+installs, config links, kernels and bootloader edits, each idempotent
+and numbered, run in order by the migration engine. No planning
+layer, no guards -- the conventions lived in the operator's head and
+the docs' habits.
+
+## The lockdown and the tooling era (2026-12-15/16)
+
+[DEB-1](2026-12-15-DEB-1.md) locked debbie down: USBGuard,
+OpenSnitch, AIDE, the auditd extension, and Secure Boot staged
+(000613) -- the workstation leg of the fleet lockdown, sibling to the
+homelab's OPS-69.
+[DEB-2](2026-12-15-DEB-2.md) made the maintenance runs honest: the
+erledigen tooling ported into this repo's shape (the lint gate, the
+rule ledger, the story-footer hook), waits that report liveness,
+warnings that reach the summary, the nvim layers rolled forward on
+every migrate run.
+[DEB-3](2026-12-16-DEB-3.md) made the docs truthful: the migration
+notes complete, the count real, the lint gate enforcing it, and the
+ledger's vacuous pass found and killed.
+
+## The house shape (2026-12-17)
+
+The template adoption: the repo joins the shape the homelab took
+through its OPS-74..78 series -- commitlint, the rulebook at the
+root, the guards' self-test, docs role homes, the plans layer, the
+locked runtime, CI. The record: DEB-4, in
+[stories/DEB-4-template-adoption.md](../stories/DEB-4-template-adoption.md).

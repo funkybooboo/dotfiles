@@ -15,10 +15,16 @@ dotfiles/
 |                     #   lint.sh (the pre-commit gate), rulebook.sh
 |                     #   (RULEBOOK.md's table), commitlint.sh,
 |                     #   selftest.sh (the guards' self-test), mine.sh
-|-- plans/            # the repo's work records: DEB-nn stories
-|-- .githooks/        # commit-msg: every commit cites its story (000617)
+|-- plans/            # the planning layer: roadmap, stories, specs,
+|                     #   adrs, open questions, dated history
+|-- RULEBOOK.md       # every enforced rule, its enforcer, its proof
+|-- .githooks/        # pre-commit (secrets + the lint gate),
+|                     #   commit-msg (the message rules) (000617)
 |-- sources/          # git submodules: consumed in place or built from source
-|-- docs/             # these files
+|-- docs/             # docs by reader (see docs/README.md):
+|   |-- operator/     #   running the machine (these files)
+|   `-- dev/          #   changing this repo: workflows, standards,
+|                     #     guides
 |-- logs/             # run logs (gitignored)
 \-- root/
     |-- home/         # -> $HOME (symlinked)
