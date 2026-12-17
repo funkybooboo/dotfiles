@@ -730,3 +730,4 @@ block (USBGuard 000608, OpenSnitch 000609, AIDE 000610, notifier 000611,
 | shell files parse before commit | tools/lint.sh bash -n sweep | 487f0d6 |
 | the docs agree with the migration tree: stated count matches disk, relative links resolve, migration numbers are unique | tools/lint.sh docs-drift checks | 6a001c0 |
 | every migration the docs reference exists (no phantoms), and every migration in the tree is documented | tools/lint.sh docs-truth scans | 6a001c0 |
+| a check that finds nothing fails, never passes -- the vacuous ledger pass ran for days | tools/ledger.sh empty-ledger guard | 3460a78 |
