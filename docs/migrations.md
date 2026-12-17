@@ -26,7 +26,7 @@ running Podman container images.
 
 ## Migrations
 
-179 migrations grouped by concern; every one is listed under its range below.
+180 migrations grouped by concern; every one is listed under its range below.
 `ls migrations/` for the raw list. The notes are the doc of record: a
 migration that is not listed here does not exist as far as the docs are
 concerned, and `tools/lint.sh` enforces exactly that (count, phantom
@@ -36,7 +36,7 @@ references, coverage).
 |-------|---------|
 | `000001`-`000082` | System, kernels, bootloader, security |
 | `000100`-`000109` | Shells and editors |
-| `000200`-`000240` | Dev tools, one migration per package |
+| `000200`-`000241` | Dev tools, one migration per package |
 | `000300`-`000330` | Desktop, Hyprland, browsers, media |
 | `000400`-`000420` | System services |
 | `000500`-`000591` | Applications |
@@ -93,7 +93,7 @@ references, coverage).
   000616)
 - `000109` vim -- vimrc only (no install; neovim reads it)
 
-### Dev tools, one migration per package (`000200`-`000240`)
+### Dev tools, one migration per package (`000200`-`000241`)
 
 Split one-per-package from the former `000210` cli-utilities grab-bag (and,
 in the 000500 range, a former desktop-apps grab-bag); the grab-bag migrations
@@ -147,6 +147,15 @@ themselves were deleted -- git history owns them.
   nvim startup and failed (4 errors per session); the migration also runs the
   headless :MasonInstall wait-loop (000604's pattern) so the packages land
   during migrate instead of churning
+
+- `000241` devenv -- the nix-based dev-environment manager (nix tier, via the
+  dotfiles flake: devenv is a nix-world tool and the flake's nixpkgs pin locks
+  its version, today 2.4.0, rolling only with the 000600 pin pass). The house
+  front end as of the homelab's OPS-76 adoption and the template's devenv-first
+  v2: a project's tools and tasks come from its devenv flake, hash-locked, so
+  no install ever resolves from PyPI at random (pipx's Oct/Dec 2026 advisory
+  class). Projects pin their own tools inside their own devenv flakes; this
+  installs the CLI that runs them
 
 ### Desktop, Hyprland, browsers, media (`000300`-`000330`)
 

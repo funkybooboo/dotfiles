@@ -19,6 +19,13 @@
             proton-pass-cli losslesscut cliamp lazyjournal lazysql
             calcure mermaid-cli bitwarden-cli pi-coding-agent vscode
             exercism codecrafters-cli opencode herdr
+            # devenv: the nix-based dev environment manager (000241).
+            # nix tier by nature: it is a nix-world tool, and the
+            # flake pin locks its version (rolls with the 000600 pin
+            # pass). Serves the homelab repo's devenv adoption (OPS-76)
+            # and the house template's devenv-first v2: tools and tasks
+            # hash-locked, no install-time resolution from PyPI.
+            devenv
             # aide: the file integrity baseline (fleet lockdown block).
             # Not in Arch's official repos (AUR-only, excluded by policy),
             # so nix is the first tier that can serve it.
