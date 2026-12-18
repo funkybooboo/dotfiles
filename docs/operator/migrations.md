@@ -40,7 +40,7 @@ references, coverage).
 | `000300`-`000330` | Desktop, Hyprland, browsers, media |
 | `000400`-`000420` | System services |
 | `000500`-`000591` | Applications |
-| `000600`-`000621` | Roll-forward, self-healing, fleet lockdown, repo hooks, apps the tier ladder routes to nix |
+| `000600`-`000623` | Roll-forward, self-healing, fleet lockdown, repo hooks, apps the tier ladder routes to nix |
 
 `sudo` is a preflight prerequisite (not installed by a migration).
 
@@ -307,8 +307,6 @@ themselves were deleted -- git history owns them.
 - `000565` signal-desktop, `000566` losslesscut (nix), `000567` cliamp (nix),
   `000568` lazyjournal (nix), `000569` lazysql (nix) -- one per app
 - `000570` bottles -- Wine manager GUI for running Windows apps (flatpak)
-- `000571` orcaslicer -- native-linux 3D printer slicer (replaces the
-  Windows-only Creality Slicer; flatpak)
 - `000572` openscad -- programmers solid 3D CAD modeller (pacman; pairs with
   OrcaSlicer for design-then-slice)
 - `000573` vscode -- the Microsoft editor (nix flake)
@@ -318,7 +316,11 @@ themselves were deleted -- git history owns them.
 - `000576` opencode -- SST terminal AI coding agent (nix flake; free models
   available via OpenRouter free tier / Google AI Studio, no API key required)
 - `000577` heroicgameslauncher -- Epic/GOG/Amazon game launcher (flatpak;
-  downloads its own Wine-GE/Proton-GE runners)
+  downloads its own Wine-GE/Proton-GE runners). The nix tier was TRIED
+  2026-12-18 (DEB-10) and lost on evidence: the nix AppImage wrap bwraps
+  a hard path to /etc/zoneinfo, which Arch's tzdata does not provide --
+  the launch dies before the UI. Flathub's sandbox provides it; the
+  flatpak stays by decision, not by default
 - `000578` proton-ge-custom -- GE-Proton, GloriousEggroll's custom Proton
   build for the native pacman Steam; tier 2 upstream release tarball,
   sha512-verified, extracted into ~/.steam/steam/compatibilitytools.d and
@@ -340,7 +342,8 @@ themselves were deleted -- git history owns them.
   (flatpak; the nix package core-dumps here -- its Flutter binary dlopens
   the system libEGL.so.1 inside a nix-glibc process, and the GL mismatch
   kills eglGetPlatformDisplayEXT at startup, so flathub's GL-sandboxed build
-  is the tier that works; also allows inbound 53317/tcp+udp through UFW
+  is the tier that works; re-verified 2026-12-18 when DEB-10 tried the nix
+  move again and hit the same abort; also allows inbound 53317/tcp+udp through UFW
   (000405) so receiving works)
 - `000583` kicad -- electronic schematic and PCB design suite (pacman;
   kicad-library bundles the symbol/footprint/template libraries alongside, a
@@ -388,7 +391,7 @@ themselves were deleted -- git history owns them.
   framework vanish event #3; interim OPS-8 wiring until prometheus alert
   rules land
 
-### Roll-forward, self-healing, fleet lockdown, repo hooks, nix-tier apps (`000600`-`000621`)
+### Roll-forward, self-healing, fleet lockdown, repo hooks, nix-tier apps (`000600`-`000623`)
 
 - `000600` rollforward -- runtime roll-forward (runtimes + caches only):
   pacman system upgrade (the roll-forward policy home -- install_pacman only
@@ -659,6 +662,16 @@ themselves were deleted -- git history owns them.
   signal channel, not a boundary. Gate: the sec cves row, the
   armed timer, and a hand-run of the script printing counts and
   sending nothing when no CRITICAL is present
+- `000623` orca-slicer -- the flatpak-to-nix move that earned it (DEB-10's
+  trust-table pass): was Flathub (community-built, no per-app signatures);
+  nixpkgs carries it, PR-reviewed, hash-locked by the pin, cache-signed,
+  and the nix build LAUNCHES CLEAN here -- verified live. The two other
+  candidates were tried the same day and stayed flatpak ON EVIDENCE:
+  localsend's nix build hits the 000582 core-dump (the record already
+  knew), heroic's nix wrap dies on /etc/zoneinfo. The old flatpak
+  install migration left the tree (git history holds it) so fresh
+  machines never get the flatpak; the live flatpak removal was a direct
+  act outside migrations (the 2026-12-18 ruling), data preserved
 
 ### Writing a migration
 
@@ -700,6 +713,17 @@ themselves were deleted -- git history owns them.
    otherwise the crash case (000613's all-signed check died on its own
    success, 2026-12-15). Same class: a pipeline's exit code belongs to
    its LAST command; judge the command that matters, not the tail.
+10. **One piece of software per migration, install + setup only.** Never
+    an undo, a move, or a removal: retiring or moving software is a
+    DIRECT ACT outside the migration tree -- delete the old install
+    migration from the tree so fresh machines never get it, do the
+    live removal by hand (no --delete-data; the 000602 convention), and
+    record both in the docs. Every migration then says exactly one
+    thing: this software exists now, and it works. The 2026-12-18
+    operator ruling, proven the same day: the flatpak-to-nix pass first
+    shipped as one move migration, got reshaped into per-app setup
+    migrations plus direct acts, and the reshape caught the evidence
+    (two of three nix builds did not work here) before it ever landed.
 
 The rule ledger -- every rule this repo has learned, with its enforcer
 and its proof commit -- lives in [RULEBOOK.md](../../RULEBOOK.md) at

@@ -44,6 +44,42 @@ upstream release assets, then nix, then from source. Language runtimes
 (rust, python, go, node, zig, bun) are managed globally by mise;
 language-ecosystem packages (cargo, npm, pip, go, gem) are per-project only.
 
+## The update cadence
+
+Roll forward on signal, not on vibes: the nightly CVE gate (000621,
+arch-audit against the Arch security tracker's triaged feed) phones
+the ntfy topic on a CRITICAL and the `sec` row carries HIGH -- run
+`./migrate.sh` when the phone rings or the row shows red. What
+arch-audit IS, stated plainly: the best tier-1 signal available,
+not omniscience -- packages the tracker has not triaged do not
+appear, and everything outside pacman (tier 2-5) is invisible to it.
+Every migrate run ends on the `sec` snapshot, so the signal and the
+fix share one screen.
+
+## The acquisition trust table
+
+One row per app acquired below tier 1, its tier and why -- decisions
+on the record, updated only when an app changes tier. Not a recurring
+report (the OPS-59 lesson: nobody reads those).
+
+| App | Tier | Why (and the alternative rejected) |
+|-----|------|------------------------------------|
+| LibreWolf | 2 | GPG-verified release assets (000307). |
+| Mullvad Browser | 2 | GPG-verified release assets (000308). |
+| HandBrake | 2 | GPG-verified release assets (000552). |
+| gcx | 2 | GPG-verified release assets (000553). |
+| Proton Drive | 2 | sha256 against upstream-published checksums (000551). |
+| Proton-GE (Steam) | 2 | sha256 against upstream-published checksums (000578). |
+| OrcaSlicer | 3 | Was Flathub; nixpkgs carries it and the nix build LAUNCHES CLEAN here (000623, verified live). The project also publishes its own sha256'd flatpak and AppImage, but nix is the stronger tier. |
+| Heroic | 5 | The nix tier was tried (2026-12-18) and lost on evidence: its AppImage wrap bwraps a hard path to /etc/zoneinfo, which Arch's tzdata does not provide -- the launch dies before the UI. Flathub's sandbox provides it. Conscious choice, by test. |
+| Bottles | 5 | Flathub IS the sane distro for it (wine env management rides the flatpak runtime); sandboxing is the compensation for the weaker supply trust. Conscious choice. |
+| Proton Pass GUI | 5 | Proton's official Linux distro is the flatpak; no stronger tier carries it. |
+| LocalSend | 5 | The nix package core-dumps on this machine -- the 000582 finding, re-verified 2026-12-18 (Flutter dlopens the system libEGL.so.1 in a nix-glibc process; eglGetPlatformDisplayEXT aborts). Flathub's GL sandbox is the tier that works. Conscious choice, by test. |
+| ledger-live-desktop | 3 | nixpkgs wraps Ledger's own AppImage (000618) -- MIT-licensed package, 5 maintainers; binary-cache hit, sha-pinned by the flake. |
+| brave, ungoogled-chromium, espanso-wayland, usbguard-era apps | 3 | The flake pin is the guarantee (PR-reviewed nixpkgs, hash-locked, cache-signed). |
+| lazycsv, lazymusic | 4 | Operator-owned source, pinned submodules, cargo-locked builds (000540 pattern). |
+| USBGuardGUI | 4 | Third-party source AUDIT-GATED: pinned at tag, 10b-exempt, pin moves only after commit audit (000620, DEB-8). |
+
 ### nix usage
 
 Nix itself is installed by `000011-nix` via the **upstream Nix installer**

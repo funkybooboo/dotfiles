@@ -187,8 +187,14 @@ remove_flatpak() {
     return 0
   fi
   info "removing flatpak: $app"
-  if flatpak uninstall -y --noninteractive --delete-data "$app" 2>/dev/null; then
-    ok "removed flatpak: $app"
+  # NO --delete-data: the 000602 convention is that flatpak data
+  # (~/.var/app/<id>) SURVIVES an uninstall -- a removal should not
+  # be able to eat configs, store logins or library pointers the
+  # operator may still need (000622's Heroic row rides exactly
+  # this: re-point the libraries after the tier move). The rare
+  # case that truly wants data gone is a manual, deliberate act.
+  if flatpak uninstall -y --noninteractive "$app" 2>/dev/null; then
+    ok "removed flatpak: $app (data preserved under ~/.var/app)"
   else
     warn "failed to remove flatpak $app"
     _add_warning "failed to remove flatpak: $app"

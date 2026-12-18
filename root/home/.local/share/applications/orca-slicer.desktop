@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=OrcaSlicer
+Comment=G-code generator for 3D printers
+Exec=/home/nate/.nix-profile/bin/orca-slicer %U
+Icon=/home/nate/.nix-profile/share/icons/hicolor/192x192/apps/OrcaSlicer.png
+Terminal=false
+Categories=Graphics;3DGraphics;Engineering;
+StartupWMClass=orca-slicer
+StartupNotify=true
