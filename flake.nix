@@ -50,6 +50,15 @@
             # unlike unfree brave which every nix install compiles locally.
             # Same upstream release as Arch's chromium (000309).
             ungoogled-chromium
+            # ledger-live-desktop: the Ledger hardware-wallet companion
+            # app (operator's Nano S Plus). Not in Arch's official repos
+            # (AUR-only, excluded by policy); Ledger distributes via its
+            # own CDN, not GitHub release assets with published checksums,
+            # so tier 2 cannot serve it and nix is the first legit tier.
+            # nixpkgs wraps Ledger's own AppImage (MIT, 5 maintainers).
+            # The device-side udev rules live in root/etc/udev/rules.d/
+            # and the install migration is 000618-ledger-live.sh.
+            ledger-live-desktop
             # espanso-wayland: text expander, Wayland build. Not in Arch's
             # official repos, and upstream's only Linux Wayland asset is a Debian
             # .deb, so tier 2 cannot serve Arch at all. AUR does carry

@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Ledger Wallet
+Comment=Ledger hardware-wallet companion app (Nano S Plus)
+Icon=/home/nate/.nix-profile/share/icons/hicolor/512x512/apps/ledger-live-desktop.png
+Exec=/home/nate/.nix-profile/bin/ledger-live-desktop --no-sandbox %U
+Categories=Finance;
+StartupWMClass=Ledger Wallet
+MimeType=x-scheme-handler/ledgerlive;x-scheme-handler/ledgerwallet;

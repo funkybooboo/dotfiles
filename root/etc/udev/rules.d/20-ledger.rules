@@ -1,0 +1,15 @@
+# Ledger hardware-wallet USB permissions (Nano S Plus and every other
+# modern Ledger device). Canonical content from LedgerHQ/udev-rules
+# (github.com/LedgerHQ/udev-rules, master branch, add_udev_rules.sh),
+# kept verbatim -- vendor 2c97 covers Nano S, Nano X, Nano S Plus, Stax.
+# Deployed by migration 000618. Syntax note carried from 90-wacom-*:
+# udev match keys are globs, and udevadm verify is the judge for edits.
+#
+# Old HW.1 / first-gen Nano
+SUBSYSTEMS=="usb", ATTRS{idVendor}=="2581", ATTRS{idProduct}=="1b7c|2b7c|3b7c|4b7c", TAG+="uaccess", TAG+="udev-acl"
+
+# Blue, NanoS, Aramis, HW.2, Nano X, NanoSP, Stax, Ledger Test
+SUBSYSTEMS=="usb", ATTRS{idVendor}=="2c97", TAG+="uaccess", TAG+="udev-acl"
+
+# Same, but with hidraw-based library (instead of libusb)
+KERNEL=="hidraw*", ATTRS{idVendor}=="2c97", MODE="0666"

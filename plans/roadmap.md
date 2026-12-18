@@ -13,8 +13,11 @@ For how work flows from here:
 
 ## Now
 
-Nothing in flight. The queue's top item is the operator's to
-schedule, not the agent's.
+- **DEB-6: Ledger Live on the desktop** -- in flight, nearly done: the
+  install (nix tier), udev rule, and launcher entry are built and live
+  on debbie (migration 000618); the gate that remains is physical:
+  plug the Nano S Plus, bless it once via `usb` (USBGuard blocks the
+  first plug by design), and the app recognizes it.
 
 ## Next
 

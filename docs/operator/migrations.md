@@ -26,7 +26,7 @@ running Podman container images.
 
 ## Migrations
 
-178 migrations grouped by concern; every one is listed under its range below.
+179 migrations grouped by concern; every one is listed under its range below.
 `ls migrations/` for the raw list. The notes are the doc of record: a
 migration that is not listed here does not exist as far as the docs are
 concerned, and `tools/lint.sh` enforces exactly that (count, phantom
@@ -40,7 +40,7 @@ references, coverage).
 | `000300`-`000330` | Desktop, Hyprland, browsers, media |
 | `000400`-`000420` | System services |
 | `000500`-`000591` | Applications |
-| `000600`-`000617` | Roll-forward, self-healing, fleet lockdown, repo hooks |
+| `000600`-`000618` | Roll-forward, self-healing, fleet lockdown, repo hooks, apps the tier ladder routes to nix |
 
 `sudo` is a preflight prerequisite (not installed by a migration).
 
@@ -388,7 +388,7 @@ themselves were deleted -- git history owns them.
   framework vanish event #3; interim OPS-8 wiring until prometheus alert
   rules land
 
-### Roll-forward, self-healing, fleet lockdown, repo hooks (`000600`-`000617`)
+### Roll-forward, self-healing, fleet lockdown, repo hooks, nix-tier apps (`000600`-`000618`)
 
 - `000600` rollforward -- runtime roll-forward (runtimes + caches only):
   pacman system upgrade (the roll-forward policy home -- install_pacman only
@@ -570,6 +570,20 @@ themselves were deleted -- git history owns them.
   [Service] (systemd silently ignores unknown section keys -- the same class
   as the OnFailure lesson) -- the restart backstop never armed until the
   lint flagged it
+- `000618` ledger-live -- the Ledger hardware-wallet companion app
+  (Nano S Plus) via the nix tier: AUR-only in the Arch world (policy
+  excludes it), Ledger's own CDN is not a tier-2 source, nixpkgs wraps
+  Ledger's own AppImage (flake pin 4.32.0). The device leg is Ledger's
+  canonical udev rule (root/etc/udev/rules.d/20-ledger.rules, uaccess;
+  no group membership) -- without it the app cannot see the wallet.
+  The launcher leg: nix profile does NOT expose a package's desktop
+  entries to the session, so a tracked desktop entry links into
+  ~/.local/share/applications (the 000546 pattern), pointing through
+  the stable ~/.nix-profile symlink, never a /nix/store path. USBGuard
+  still gates the first plug: the Nano arrives BLOCKED and needs a
+  one-time `usb` -> allow-device --permanent blessing, after which the
+  uaccess rule owns access. Gate: `ledger-live` opens and recognizes a
+  plugged, blessed Nano.
 
 ### Writing a migration
 
