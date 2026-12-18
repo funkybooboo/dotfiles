@@ -65,6 +65,17 @@ the panel owns decisions, the GUI owns management. The record:
 [2026-12-18-DEB-8.md](2026-12-18-DEB-8.md); the story:
 [DEB-8](../stories/DEB-8-usbguard-gui.md).
 
+## The supply-chain eyes (2026-12-18)
+
+The machine learns what is known-vulnerable about what it runs:
+arch-audit against pacman -Q, a nightly gate that phones on
+CRITICAL only, every runner session ending on sec's verdict, and --
+shaped by the same arc -- convention 10's final form plus a trust
+table that holds acquisition decisions with their evidence. The
+record:
+[2026-12-18-DEB-10.md](2026-12-18-DEB-10.md); the story:
+[DEB-10](../stories/DEB-10-supply-chain.md).
+
 ## The lockdown's last step (2026-12-18)
 
 The operator's physical trip: Secure Boot enrolled (firmware
