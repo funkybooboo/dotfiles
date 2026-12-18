@@ -28,15 +28,19 @@ the quickshell panel can retire.
       installed.
 - [ ] Given the session legs, when 000620 runs, then the launcher
       entry, hicolor icon, and compiled GSettings schema are
-      deployed, and a systemd user unit starts `usbguard-gui
-      --background` with the graphical session.
-- [ ] Given the superseded quickshell decision legs (DEB-7, 000619),
-      when 000620 runs, then usbguard-prompt.service, its handler,
-      and both QML components retire; the `usb` fish function and
-      the Ledger udev rule stay.
+      deployed, the GUI opens ON DEMAND from the launcher as the
+      manager (no tray daemon, no autostart -- the operator drove
+      both shapes live and chose this split), and its insert
+      announcements are off (notify-inserted=false).
+- [ ] Given the restored decision legs (000619, restored verbatim
+      by 000620's final shape), when a device lands blocked, then
+      the quickshell centered panel opens -- the operator-approved
+      decision surface -- and the `usb` fish function and the
+      Ledger udev rule stay as ever.
 - [ ] Given the gate, when it runs live, then `usbguard-gui
-      --diagnose` reports connected, the device list shows this
-      machine's devices, and the full production decision works:
-      the Nano's rule removed by hand, replug lands blocked, the
-      GUI announces it, Allow goes through the hyprpolkitagent
-      password prompt, and the rule is written back.
+      --diagnose` reports connected, the manager window (launcher ->
+      USBGuardGUI) lists this machine's devices and edits policy
+      through the polkit prompt, and the full production decision
+      works through the RESTORED PANEL: the Nano's rule removed by
+      hand, replug lands blocked, the panel opens, "Allow
+      permanently" writes the rule back.

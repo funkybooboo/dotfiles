@@ -614,28 +614,34 @@ themselves were deleted -- git history owns them.
   Nano replug -> removed + allowed banners; Nano's permanent rule
   removed by hand -> replug -> real panel -> "Allow permanently"
   click -> rule restored (same device hash), device allowed.
-  RETIRED by 000620 (DEB-8): the onyks-os USBGuardGUI took over the
-  whole surface -- decisions, banners, tray, management -- and the
-  panel/handler/QML legs are gone; the `usb` fish function survives
-  as the CLI path
+  RETIRED then RESTORED by 000620 (DEB-8): dd163ac first retired the
+  legs for the GUI's own decision flow, the live comparison changed
+  the operator's mind within the hour, and 000620's final shape
+  restores them verbatim from 4537c8f -- the panel owns decisions
 - `000620` usbguard-gui -- the onyks-os USBGuardGUI as the USB
-  boundary's whole surface (fleet lockdown, DEB-8): built FROM PINNED
-  SOURCE, never a live upstream pull -- the git submodule
+  boundary's MANAGER, on demand (fleet lockdown, DEB-8): built FROM
+  PINNED SOURCE, never a live upstream pull -- the git submodule
   sources/USBGuardGUI at tag v0.2.1 (9cbfd215), audit-gated: the pin
   moves only after commit audit, which is why setup.sh's 10b
-  auto-roll EXEMPTS it (every other sources/* submodule rolls). First
-  audit pass on record: zero process spawns, zero network code, zero
-  unsafe, no HTTP-client crate, dev-only build.rs -- 161 transitive
-  crates pinned by Cargo.lock, individually unreviewed (the pin is
-  the mitigation). `cargo install --path . --locked` via mise cargo,
-  the 000540 stamp-rebuild pattern. The system leg: usbguard-dbus
-  enabled (the one new root daemon -- unavoidable for a dbus GUI);
+  auto-roll EXEMPTS it. First audit pass on record: zero process
+  spawns, zero network code, zero unsafe, no HTTP-client crate,
+  dev-only build.rs -- 161 transitive crates pinned by Cargo.lock,
+  individually unreviewed (the pin is the mitigation). `cargo
+  install --path . --locked` via mise cargo, the 000540 stamp-rebuild
+  pattern; icons + GSettings schema deploy from the pinned checkout.
+  The FINAL shape after driving both live: the quickshell panel owns
+  insert decisions (000619's legs restored verbatim; the GUI's
+  notify-inserted is off so nothing double-pops), and the GUI is a
+  window opened on demand from the launcher -- no tray daemon, no
+  autostart (the first shape's tray leg died on live comparison).
+  The system leg: usbguard-dbus enabled (the one new root daemon);
   polkit stays at password-per-change DEFAULT, the project's
   convenience rule deliberately NOT installed, hyprpolkitagent
-  answers. Retires 000619's decision legs (supersede); `usb` fish
-  and the Ledger udev rule survive. Gate: --diagnose connected, the
-  device list live, and the Nano full decision through the
-  hyprpolkitagent prompt with the rule written back.
+  answers the manager's prompts; the panel's own decisions ride the
+  wheel IPC as ever. Gate: --diagnose connected, the manager lists
+  devices and edits policy through the polkit prompt, and the Nano
+  full decision through the restored panel with the rule written
+  back.
 
 ### Writing a migration
 
