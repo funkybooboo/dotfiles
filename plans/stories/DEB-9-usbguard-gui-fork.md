@@ -6,7 +6,10 @@ blocked-device decision from a notification is as good as the
 centered panel -- so the GUI can own the whole USB surface by merit
 and the custom QML panel can retire.
 
-**Status**: planned
+**Status**: planned -- the design issue is up:
+https://github.com/onyks-os/USBGuardGUI/issues/86 (posted as funkybooboo,
+2026-12-18). Implementation waits on the maintainer's read, exactly
+as their CONTRIBUTING prescribes: feedback before code.
 
 ## Acceptance criteria
 
