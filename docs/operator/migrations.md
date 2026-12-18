@@ -26,7 +26,7 @@ running Podman container images.
 
 ## Migrations
 
-182 migrations grouped by concern; every one is listed under its range below.
+181 migrations grouped by concern; every one is listed under its range below.
 `ls migrations/` for the raw list. The notes are the doc of record: a
 migration that is not listed here does not exist as far as the docs are
 concerned, and `tools/lint.sh` enforces exactly that (count, phantom
@@ -499,19 +499,6 @@ themselves were deleted -- git history owns them.
   alert the phone via an OnFailure ntfy unit, which 000609's curl rule
   permits. Same-block tracked-file edits: auditd persistence/dropper rules
   (000082 redeploys) and sysctl micro-adds (000070 redeploys)
-- `000611` usbguard-notifier -- the USBGuard notification leg (fleet
-  lockdown): usbguard-notifier via the nix tier -- upstream USBGuard has NO
-  GUI (the official Qt applet was removed; both wiki substitutes are
-  AUR-only, excluded by policy, and nixpkgs carries the maintained
-  notifier). A login-time user daemon turns device events into desktop
-  notifications through the session's notification host (quickshell),
-  watching the system daemon over IPC (wheel-allowed, no sudo); the fish
-  function `usb` is the CLI workflow in one word (list devices, name the
-  blocked, print the approve command). Gate: a new USB device pops a
-  notification, `usb` shows it, one allow-device --permanent blesses it.
-  RETIRED by 000619: the in-house prompt daemon took over the whole
-  surface (banners included) with clickable decisions added; the
-  package, unit and flake entry are gone, `usb` stays
 - `000612` security-dashboard -- the `sec` one-screen security snapshot
   (fleet lockdown): every layer's live state on one unprivileged screen --
   kernel + Secure Boot, the sysctl pins (drift-checks each against its
@@ -619,8 +606,9 @@ themselves were deleted -- git history owns them.
   ipc show subcommand -- so the request rides a spool file (atomic
   tmp+mv) and the call is the argument-less `usbguard drain`, with
   the critical toast as the dead-shell fallback. Boot-flood Present
-  events and Update churn are silent by design. Retires
-  usbguard-notifier (000611): banners (allowed inserts, removals)
+  events and Update churn are silent by design. Retires the
+  lockdown-era notifier (its install migration left the tree with this
+  story, git history holds it): banners (allowed inserts, removals)
   moved here; `usb` fish stays as the CLI fallback. Gate verified
   live, all three steps: fake-env insert -> panel -> keep blocked;
   Nano replug -> removed + allowed banners; Nano's permanent rule
@@ -849,5 +837,6 @@ the operator -- Secure Boot enrollment -- landed 2026-12-18: the
 firmware was tripped to Setup Mode and the sbctl keys enrolled with
 Microsoft's vendor keys kept, verified live (`sbctl status`: Enabled,
 Setup Mode Disabled). Nothing on this machine waits on a physical
-step. (The lockdown-era notifier 000611 is retired by 000619 and is no
-longer part of the live surface.)
+step. (The lockdown-era notifier is retired by 000619; its install
+migration left the tree with that story, git history holds it, and it
+is no longer part of the live surface.)
