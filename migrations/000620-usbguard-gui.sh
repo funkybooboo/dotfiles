@@ -94,6 +94,22 @@ else
   _add_warning "glib-compile-schemas missing; the GUI falls back to defaults"
 fi
 
+# The tray-resident mode is machine state: upstream's default for
+# run-in-background is FALSE, and the app then TEARS DOWN its own tray
+# registration (src/ui/window.rs: the handle is dropped unless the key
+# is true) -- a --background service with no visible entry point.
+# Idempotent by nature; absent gsettings/glib falls back to the app's
+# own settings window.
+if command -v gsettings &>/dev/null \
+   && gsettings get io.github.onyks_os.UsbguardGui run-in-background 2>/dev/null | grep -q true; then
+  skip "run-in-background (already true)"
+elif command -v gsettings &>/dev/null \
+   && gsettings set io.github.onyks_os.UsbguardGui run-in-background true; then
+  ok "GSettings: run-in-background=true (tray stays resident)"
+else
+  _add_warning "could not set run-in-background=true; the tray icon may vanish on window close"
+fi
+
 # --- launcher entry + session unit ---------------------------------------------
 link_file "$DOTFILES_HOME/.local/share/applications/io.github.onyks_os.UsbguardGui.desktop" \
   "$HOME/.local/share/applications/io.github.onyks_os.UsbguardGui.desktop"
