@@ -718,17 +718,23 @@ themselves were deleted -- git history owns them.
    otherwise the crash case (000613's all-signed check died on its own
    success, 2026-12-15). Same class: a pipeline's exit code belongs to
    its LAST command; judge the command that matters, not the tail.
-10. **One piece of software per migration, install + setup only.** Never
-    an undo, a move, or a removal: retiring or moving software is a
+10. **One piece of software per migration: install it, update it,
+    idempotently.** The migration is that software's lifetime owner at
+    its tier -- it installs when missing and rolls forward on every
+    re-run (pacman rides 000600's -Syu, nix rides the profile upgrade,
+    source builds ride the stamp rebuild), so a migration's shape is
+    one software piece and its full update path, never more. Never an
+    undo, a move, or a removal: retiring or moving software is a
     DIRECT ACT outside the migration tree, and the act names its intent
     -- a pure REMOVAL leaves nothing behind (package, configs, data: no
     trace), a MOVE keeps configs so the new tier picks them up; deleting
     data on ambiguity is the one default this repo will not ship. With
     either intent: delete the old install migration from the tree so
     fresh machines never get it, and record the act in the docs. Every
-    migration then says exactly one thing: this software exists now,
-    and it works. The 2026-12-18 operator ruling, proven the same day:
-    the flatpak-to-nix pass first shipped as one move migration, got
+    migration then says exactly one thing: this software exists at its
+    tier and works -- on this run and on every re-run after it. The
+    2026-12-18 operator ruling (install/update, per the same-day
+    correction), proven the same day: the flatpak-to-nix pass first shipped as one move migration, got
     reshaped into per-app setup migrations plus direct acts, and the
     reshape caught the evidence (two of three nix builds did not work
     here) before it ever landed.
