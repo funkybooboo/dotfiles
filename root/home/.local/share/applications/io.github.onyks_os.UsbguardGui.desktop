@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=USBGuardGUI
+GenericName=USB Device Policy
+Comment=Control which USB devices connect
+Exec=/home/nate/.local/bin/usbguard-gui
+Icon=io.github.onyks_os.UsbguardGui
+Terminal=false
+Categories=System;Security;GTK;
+Keywords=usb;usbguard;device;security;policy;authorization;
+StartupNotify=true
+DBusActivatable=false

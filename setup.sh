@@ -471,14 +471,51 @@ fi
 # across machines. No --merge: preflight clones these --depth 1 with a detached
 # HEAD, and --merge needs a branch to merge into. --quiet rather than a stderr
 # redirect, so a failure still says why.
+#
+# EXCEPT the audit-pinned sources: third-party code on a security boundary
+# (DEB-8's sources/USBGuardGUI) is pinned by the operator and moves ONLY
+# after the commits between the pinned and incoming revisions have been
+# audited -- an automatic roll behind the operator's back would defeat the
+# whole point of the pin. Those submodules get a plain checkout of the
+# pointer the dotfiles repo already records, never --remote.
+AUDIT_PINNED=(USBGuardGUI)
 if [[ -f "$REPO_ROOT/.gitmodules" ]]; then
-    info "Rolling sources/* submodules to upstream-latest"
-    if git -C "$REPO_ROOT" submodule update --init --remote --quiet; then
-        ok "submodule pointers rolled forward"
+    # All submodule paths except the audit-pinned ones.
+    _roll_paths=()
+    while IFS= read -r _p; do
+        _name=$(basename "$_p")
+        _pinned=0
+        for _ap in "${AUDIT_PINNED[@]}"; do
+            [[ "$_name" == "$_ap" ]] && _pinned=1
+        done
+        (( _pinned )) || _roll_paths+=("$_p")
+    done < <(git config --file "$REPO_ROOT/.gitmodules" --get-regexp '^submodule\..*\.path$' | awk '{print $2}')
+
+    if ((${#_roll_paths[@]})); then
+        info "Rolling sources/* submodules to upstream-latest (audit-pinned skipped: ${AUDIT_PINNED[*]})"
+        if git -C "$REPO_ROOT" submodule update --init --remote --quiet -- "${_roll_paths[@]}"; then
+            ok "submodule pointers rolled forward"
+        else
+            warn "submodule update reported an error (non-fatal; some sources may be stale)"
+            _add_warning "git submodule update --remote failed; one or more sources/* not rolled forward"
+        fi
     else
-        warn "submodule update reported an error (non-fatal; some sources may be stale)"
-        _add_warning "git submodule update --remote failed; one or more sources/* not rolled forward"
+        skip "source submodule roll (every submodule is audit-pinned)"
     fi
+
+    # The audit-pinned ones: checkout exactly what the repo records, so a
+    # fresh clone converges to the pin and a tampered working tree heals.
+    for _ap in "${AUDIT_PINNED[@]}"; do
+        _p="$REPO_ROOT/sources/$_ap"
+        [[ -d "$_p" ]] || continue
+        info "Restoring audit-pinned $_ap to its recorded pointer (no auto-roll)"
+        if git -C "$REPO_ROOT" submodule update --init --quiet -- "$_p"; then
+            ok "$_ap at the pinned revision"
+        else
+            warn "could not restore the pinned checkout of $_ap"
+            _add_warning "audit-pinned submodule $_ap failed to check out; build may be stale"
+        fi
+    done
 else
     skip "source submodule roll (no .gitmodules present)"
 fi

@@ -26,7 +26,7 @@ running Podman container images.
 
 ## Migrations
 
-180 migrations grouped by concern; every one is listed under its range below.
+181 migrations grouped by concern; every one is listed under its range below.
 `ls migrations/` for the raw list. The notes are the doc of record: a
 migration that is not listed here does not exist as far as the docs are
 concerned, and `tools/lint.sh` enforces exactly that (count, phantom
@@ -40,7 +40,7 @@ references, coverage).
 | `000300`-`000330` | Desktop, Hyprland, browsers, media |
 | `000400`-`000420` | System services |
 | `000500`-`000591` | Applications |
-| `000600`-`000619` | Roll-forward, self-healing, fleet lockdown, repo hooks, apps the tier ladder routes to nix |
+| `000600`-`000620` | Roll-forward, self-healing, fleet lockdown, repo hooks, apps the tier ladder routes to nix |
 
 `sudo` is a preflight prerequisite (not installed by a migration).
 
@@ -388,7 +388,7 @@ themselves were deleted -- git history owns them.
   framework vanish event #3; interim OPS-8 wiring until prometheus alert
   rules land
 
-### Roll-forward, self-healing, fleet lockdown, repo hooks, nix-tier apps (`000600`-`000619`)
+### Roll-forward, self-healing, fleet lockdown, repo hooks, nix-tier apps (`000600`-`000620`)
 
 - `000600` rollforward -- runtime roll-forward (runtimes + caches only):
   pacman system upgrade (the roll-forward policy home -- install_pacman only
@@ -613,7 +613,29 @@ themselves were deleted -- git history owns them.
   live, all three steps: fake-env insert -> panel -> keep blocked;
   Nano replug -> removed + allowed banners; Nano's permanent rule
   removed by hand -> replug -> real panel -> "Allow permanently"
-  click -> rule restored (same device hash), device allowed
+  click -> rule restored (same device hash), device allowed.
+  RETIRED by 000620 (DEB-8): the onyks-os USBGuardGUI took over the
+  whole surface -- decisions, banners, tray, management -- and the
+  panel/handler/QML legs are gone; the `usb` fish function survives
+  as the CLI path
+- `000620` usbguard-gui -- the onyks-os USBGuardGUI as the USB
+  boundary's whole surface (fleet lockdown, DEB-8): built FROM PINNED
+  SOURCE, never a live upstream pull -- the git submodule
+  sources/USBGuardGUI at tag v0.2.1 (9cbfd215), audit-gated: the pin
+  moves only after commit audit, which is why setup.sh's 10b
+  auto-roll EXEMPTS it (every other sources/* submodule rolls). First
+  audit pass on record: zero process spawns, zero network code, zero
+  unsafe, no HTTP-client crate, dev-only build.rs -- 161 transitive
+  crates pinned by Cargo.lock, individually unreviewed (the pin is
+  the mitigation). `cargo install --path . --locked` via mise cargo,
+  the 000540 stamp-rebuild pattern. The system leg: usbguard-dbus
+  enabled (the one new root daemon -- unavoidable for a dbus GUI);
+  polkit stays at password-per-change DEFAULT, the project's
+  convenience rule deliberately NOT installed, hyprpolkitagent
+  answers. Retires 000619's decision legs (supersede); `usb` fish
+  and the Ledger udev rule survive. Gate: --diagnose connected, the
+  device list live, and the Nano full decision through the
+  hyprpolkitagent prompt with the rule written back.
 
 ### Writing a migration
 

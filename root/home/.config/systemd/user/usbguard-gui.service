@@ -1,0 +1,32 @@
+[Unit]
+# USBGuardGUI, the USB boundary's whole surface (DEB-8, 000620): tray,
+# device list, policy editor, decisions -- it superseded the quickshell
+# decision panel (000619, DEB-7). Background mode: no window at start,
+# the tray icon carries the entry point and the insert announcements
+# come from the app itself. Requires the usbguard-dbus bridge (enabled
+# by the same migration) and hyprpolkitagent for the password prompts
+# on every policy change.
+Description=USBGuardGUI background service
+After=graphical-session.target
+
+# Start-limit keys live in [Unit], NOT [Service] (the 000611 lesson,
+# caught by the lint gate: systemd silently ignores unknown section
+# keys, so a misplaced backstop arms nothing).
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=simple
+# Built from the pinned source (sources/USBGuardGUI at the audited
+# revision) into ~/.local/bin -- never a store or vendor path.
+ExecStart=%h/.local/bin/usbguard-gui --background
+
+# It speaks to the system usbguard-dbus bridge over the system bus
+# and to the session's notification daemon and StatusNotifierWatcher
+# (quickshell hosts both). If either is not up at login, retry briefly
+# rather than respawn forever.
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=graphical-session.target
