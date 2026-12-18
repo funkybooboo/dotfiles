@@ -149,6 +149,26 @@ else
   bad; printf ' aide-check.timer %s\n' "$(systemctl is-active aide-check.timer 2>/dev/null)"
 fi
 
+label "cves"
+if command -v arch-audit >/dev/null 2>&1; then
+  # The tracker's triaged feed against pacman -Q (000621): the best
+  # tier-1 signal, not omniscience. CRITICAL phones home nightly
+  # (cve-check.timer); HIGH shows here for the next look.
+  _aud=$(arch-audit 2>/dev/null) || true
+  _crit=$(grep -c "Critical risk!" <<<"$_aud") || _crit=0
+  _high=$(grep -c "High risk!" <<<"$_aud") || _high=0
+  _flag=$(grep -c "is affected by" <<<"$_aud") || _flag=0
+  if [[ "${_crit:-0}" -gt 0 ]]; then
+    bad; printf ' %s CRITICAL, %s high -- run migrate now\n' "$_crit" "$_high"
+  elif [[ "${_high:-0}" -gt 0 ]]; then
+    warn; printf ' %s flagged, %s high -- roll forward at next migrate\n' "$_flag" "$_high"
+  else
+    ok; printf ' no known-CVE packages flagged\n'
+  fi
+else
+  off; printf ' arch-audit not installed (migration 000621)\n'
+fi
+
 label "rkhunter"
 if systemctl is-active --quiet rkhunter-scan.timer 2>/dev/null; then
   _next=$(systemctl show rkhunter-scan.timer -p NextElapseUSecRealtime --value 2>/dev/null)

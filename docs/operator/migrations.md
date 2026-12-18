@@ -26,7 +26,7 @@ running Podman container images.
 
 ## Migrations
 
-181 migrations grouped by concern; every one is listed under its range below.
+182 migrations grouped by concern; every one is listed under its range below.
 `ls migrations/` for the raw list. The notes are the doc of record: a
 migration that is not listed here does not exist as far as the docs are
 concerned, and `tools/lint.sh` enforces exactly that (count, phantom
@@ -40,7 +40,7 @@ references, coverage).
 | `000300`-`000330` | Desktop, Hyprland, browsers, media |
 | `000400`-`000420` | System services |
 | `000500`-`000591` | Applications |
-| `000600`-`000620` | Roll-forward, self-healing, fleet lockdown, repo hooks, apps the tier ladder routes to nix |
+| `000600`-`000621` | Roll-forward, self-healing, fleet lockdown, repo hooks, apps the tier ladder routes to nix |
 
 `sudo` is a preflight prerequisite (not installed by a migration).
 
@@ -388,7 +388,7 @@ themselves were deleted -- git history owns them.
   framework vanish event #3; interim OPS-8 wiring until prometheus alert
   rules land
 
-### Roll-forward, self-healing, fleet lockdown, repo hooks, nix-tier apps (`000600`-`000620`)
+### Roll-forward, self-healing, fleet lockdown, repo hooks, nix-tier apps (`000600`-`000621`)
 
 - `000600` rollforward -- runtime roll-forward (runtimes + caches only):
   pacman system upgrade (the roll-forward policy home -- install_pacman only
@@ -646,6 +646,19 @@ themselves were deleted -- git history owns them.
   devices and edits policy through the polkit prompt, and the Nano
   full decision through the restored panel with the rule written
   back.
+- `000621` cve-gate -- the nightly CVE signal (fleet lockdown,
+  DEB-10): arch-audit via pacman (official extra repo) maps the Arch
+  security tracker's TRIAGED feed against pacman -Q -- the best
+  tier-1 signal available, not omniscience, stated plainly in
+  packages.md. /usr/local/sbin/cve-check runs from a nightly 03:10
+  timer (after aide's 02:40 slot, Persistent for missed runs) and
+  phones the ntfy topic on CRITICAL ONLY -- HIGH sits in the sec
+  row, because tracker lag on HIGH trains the operator to ignore
+  the phone. Root curl rides the existing opensnitch seed rule 008
+  (the aide-alert pattern). Non-fatal by design: the gate is a
+  signal channel, not a boundary. Gate: the sec cves row, the
+  armed timer, and a hand-run of the script printing counts and
+  sending nothing when no CRITICAL is present
 
 ### Writing a migration
 
