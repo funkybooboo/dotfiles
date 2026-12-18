@@ -715,15 +715,18 @@ themselves were deleted -- git history owns them.
    its LAST command; judge the command that matters, not the tail.
 10. **One piece of software per migration, install + setup only.** Never
     an undo, a move, or a removal: retiring or moving software is a
-    DIRECT ACT outside the migration tree -- delete the old install
-    migration from the tree so fresh machines never get it, do the
-    live removal by hand (no --delete-data; the 000602 convention), and
-    record both in the docs. Every migration then says exactly one
-    thing: this software exists now, and it works. The 2026-12-18
-    operator ruling, proven the same day: the flatpak-to-nix pass first
-    shipped as one move migration, got reshaped into per-app setup
-    migrations plus direct acts, and the reshape caught the evidence
-    (two of three nix builds did not work here) before it ever landed.
+    DIRECT ACT outside the migration tree, and the act names its intent
+    -- a pure REMOVAL leaves nothing behind (package, configs, data: no
+    trace), a MOVE keeps configs so the new tier picks them up; deleting
+    data on ambiguity is the one default this repo will not ship. With
+    either intent: delete the old install migration from the tree so
+    fresh machines never get it, and record the act in the docs. Every
+    migration then says exactly one thing: this software exists now,
+    and it works. The 2026-12-18 operator ruling, proven the same day:
+    the flatpak-to-nix pass first shipped as one move migration, got
+    reshaped into per-app setup migrations plus direct acts, and the
+    reshape caught the evidence (two of three nix builds did not work
+    here) before it ever landed.
 
 The rule ledger -- every rule this repo has learned, with its enforcer
 and its proof commit -- lives in [RULEBOOK.md](../../RULEBOOK.md) at

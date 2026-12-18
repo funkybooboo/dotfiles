@@ -179,22 +179,30 @@ install_flatpak() {
 # Used when an app moves off flatpak to a pacman/nix package so the
 # flatpak copy doesn't ghost the replacement .desktop / binary. `--delete-data`
 # drops the app's per-user data too (the new package keeps none of it by design).
-# Usage: remove_flatpak <app-id>
+# Usage: remove_flatpak <app-id> <keep|purge>
+# The intent is NAMED, never guessed: a MOVE (flatpak -> nix, say)
+# passes keep so the new tier picks up configs; a pure REMOVAL passes
+# purge -- no trace left, data included (the 2026-12-18 operator
+# ruling: remove = gone entirely; move = configs survive; migrations
+# do neither -- this helper serves direct acts only). A missing
+# intent falls back to keep and warns: destroying data on ambiguity
+# is the one default this repo will not ship.
 remove_flatpak() {
   local app="$1"
+  local intent="${2:-}"
+  if [[ "$intent" != "keep" && "$intent" != "purge" ]]; then
+    warn "remove_flatpak: intent not named (keep|purge) -- keeping data, name the intent"
+    intent="keep"
+  fi
   if ! flatpak list --columns=application 2>/dev/null | grep -qx "$app"; then
     skip "flatpak $app (not installed)"
     return 0
   fi
-  info "removing flatpak: $app"
-  # NO --delete-data: the 000602 convention is that flatpak data
-  # (~/.var/app/<id>) SURVIVES an uninstall -- a removal should not
-  # be able to eat configs, store logins or library pointers the
-  # operator may still need (000622's Heroic row rides exactly
-  # this: re-point the libraries after the tier move). The rare
-  # case that truly wants data gone is a manual, deliberate act.
-  if flatpak uninstall -y --noninteractive "$app" 2>/dev/null; then
-    ok "removed flatpak: $app (data preserved under ~/.var/app)"
+  info "removing flatpak: $app (intent: $intent)"
+  local _dd=""
+  [[ "$intent" == "purge" ]] && _dd="--delete-data"
+  if flatpak uninstall -y --noninteractive $_dd "$app" 2>/dev/null; then
+    ok "removed flatpak: $app (intent: $intent)"
   else
     warn "failed to remove flatpak $app"
     _add_warning "failed to remove flatpak: $app"
