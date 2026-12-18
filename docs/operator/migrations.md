@@ -518,10 +518,12 @@ themselves were deleted -- git history owns them.
   installs sbctl, creates the keys once, signs AND REGISTERS (-s) every EFI
   binary the firmware loads -- fallback loaders, systemd-boot, every UKI --
   so sbctl's pacman hook keeps them signed across kernel/bootloader updates.
-  Signing is inert while SB is disabled; the two manual operator steps
-  (firmware Setup Mode trip, then `sbctl enroll-keys -m`) are the only path
-  to enabled, and the documented recovery is Clear-keys in firmware (no
-  brick: the keys live in clearable EFI variables). aide.conf gained
+  The operator's enrollment landed 2026-12-18 (firmware Setup Mode
+  trip, then `sbctl enroll-keys -m`): Secure Boot is enabled with
+  Microsoft's vendor keys kept, so the pacman hook's re-signing is
+  live protection across kernel and bootloader updates. The documented
+  recovery stays Clear-keys in firmware (no brick: the keys live in
+  clearable EFI variables). aide.conf gained
   per-boot churn exclusions in the same pass (random-seed, .updated,
   ld.so.cache, gpg sockets, root caches -- reviewed after the first live
   check flagged only those; the malicious variants stay watched)
@@ -538,7 +540,9 @@ themselves were deleted -- git history owns them.
   as a setting. Final verdict: the warning carries its cause on every run
   (000600 fix), affected packages stay pinned at working versions, and the
   real fix is router/tunnel work -- filed in the homelab issues register,
-  network-block territory
+  network-block territory. The gai.conf preference itself is permanent by
+  operator decision (2026-12-18, ADR-001), not a rollback candidate; the open
+  question narrows to nix.conf's http-connections cap
 - `000615` erlang-ls-build -- erlang_ls built FOR mason, on the OTP it was
   made for: mason's erlang-ls pins tag 1.1.0, whose dep tree (katana_code
   2.1.1, redbug) predates OTP 29's hard deprecations -- every install
@@ -787,8 +791,12 @@ you are driving fixes from.
 `/etc/crypttab`, `/etc/mkinitcpio.conf`, `/etc/hosts`, and the boot config
 `/boot/limine/limine.conf`.
 
-**Manual remainder, not deferred software:** Secure Boot is staged (000613)
-but stays inert until the operator trips firmware Setup Mode and runs
-`sbctl enroll-keys -m`. There is no deferred software: the fleet-lockdown
-block (USBGuard 000608, OpenSnitch 000609, AIDE 000610, notifier 000611,
-`sec` 000612, sbctl staging 000613) is deployed and live.
+**No manual remainder, no deferred software:** the fleet-lockdown
+block (USBGuard 000608, OpenSnitch 000609, AIDE 000610, `sec` 000612,
+sbctl 000613) is deployed and live, and the one step that waited on
+the operator -- Secure Boot enrollment -- landed 2026-12-18: the
+firmware was tripped to Setup Mode and the sbctl keys enrolled with
+Microsoft's vendor keys kept, verified live (`sbctl status`: Enabled,
+Setup Mode Disabled). Nothing on this machine waits on a physical
+step. (The lockdown-era notifier 000611 is retired by 000619 and is no
+longer part of the live surface.)

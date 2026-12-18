@@ -33,17 +33,20 @@ Format, one section per question:
   the branch completely (the repo records no dead ideas); wait for
   the second machine to be real before deciding.
 
-## When the tunnel path is fixed, which substitution caps come off?
+## When the tunnel path is fixed, does the http-connections cap come off?
 
-- **Blocks:** the caps-rollback story on the roadmap
-- **Context:** the `http-connections 2` cap, the IPv4 preference
-  (000614), and the nix-daemon restart that deploys it were honest
-  answers to a proven-broken path: the tunnel kills parallel flows
-  and hangs on IPv6. The fix rides the router (the homelab's
-  OPS-72 window), not this machine.
-- **Options:** remove all of them once the path is proven fixed
-  (re-run the parallel-curl reproduction first); keep the
-  IPv4 preference as permanent posture (a tunnel's IPv6 path
-  failing again costs a full nix build from source to notice);
-  keep everything until at least one migrate run has ridden the
-  fixed path clean.
+- **Blocks:** the cap-rollback story on the roadmap
+- **Context:** the `http-connections 2` cap was an honest answer to
+  a proven-broken path: the tunnel kills parallel flows. The
+  000614 verdict found the cap inert for nix's substitution
+  fetches but right posture for the plain downloader, so the
+  question is whether a fixed path earns the parallelism back. The
+  fix rides the router (the homelab's OPS-72 window), not this
+  machine. The IPv4 preference that shipped in the same pass is
+  permanent by operator decision
+  ([ADR-001](./adrs/001-ipv4-preference-permanent.md)) and is not
+  part of this question.
+- **Options:** remove the cap once the path is proven fixed
+  (re-run the parallel-curl reproduction first); keep it as
+  permanent posture too; keep it until at least one migrate run
+  has ridden the fixed path clean.

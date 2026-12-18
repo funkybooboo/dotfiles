@@ -18,17 +18,14 @@ schedule, not the agent's.
 
 ## Next
 
-- **Secure Boot enrollment** -- the operator's physical trip: firmware
-  Setup Mode, then `sbctl enroll-keys -m`. The staging (000613) is
-  deployed and inert by design; enrollment stays manual because it
-  is the one step that can make the machine unbootable. No story
-  file until the window is real -- the operator schedules it.
-
-- **The substitution caps rollback** -- when the router/tunnel fix
-  lands (the homelab's OPS-72 window), revisit the local posture:
-  the `http-connections 2` cap and the IPv4 preference (000614) were
-  honest answers to a broken path, and a fixed path may not need
-  them. A story then; an [open question](./open-questions.md) now.
+- **The substitution cap rollback** -- when the router/tunnel fix
+  lands (the homelab's OPS-72 window), revisit the one remaining
+  lever: the `http-connections 2` cap, honest posture for a path
+  that kills parallel flows. The IPv4 preference (000614) is
+  permanent by decision
+  ([ADR-001](./adrs/001-ipv4-preference-permanent.md)), not a
+  rollback candidate. A story then; an
+  [open question](./open-questions.md) now.
 
 - **The USBGuardGUI fork arc** -- [DEB-9](stories/DEB-9-usbguard-gui-fork.md):
   upgrade the onyks-os GUI's notification flow (action choices,

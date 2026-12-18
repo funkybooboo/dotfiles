@@ -64,3 +64,11 @@ live comparison retired and then restored the panel within the hour:
 the panel owns decisions, the GUI owns management. The record:
 [2026-12-18-DEB-8.md](2026-12-18-DEB-8.md); the story:
 [DEB-8](../stories/DEB-8-usbguard-gui.md).
+
+## The lockdown's last step (2026-12-18)
+
+The operator's physical trip: Secure Boot enrolled (firmware
+Setup Mode, then `sbctl enroll-keys -m`), verified live -- the
+step DEB-1 held back on purpose is done, and nothing on the
+machine waits on a physical step. The record:
+[2026-12-18-secure-boot-enrollment.md](2026-12-18-secure-boot-enrollment.md).
