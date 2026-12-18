@@ -23,6 +23,22 @@ under `~/Projects` and are built by their own helper (`ladybird-dev`): the
 fix -> daily-drive -> PR workflow means there is no pin at all, and
 migrations provide only deps + the helper, never touching the tree.
 
+**No language-ecosystem registries as install sources for machine state.**
+Pypi, npm, RubyGems and friends never serve software this repo installs:
+unpinned install-time resolution (`uv tool`, `pipx`, `npm -g`, `gem
+install`) is excluded from every tier, and a tier-4 build must carry its
+dependency pins in the audited repo (a committed Cargo.lock, or vendored
+dependencies) so our build reproduces against frozen hashes -- resolution
+happened upstream, not on this machine at install time. The ruling's
+provenance (2026-12-18): gunchev's usbguard_gui, audited clean in its own
+~5k lines, was rejected anyway -- its only install path resolves PyQt6
+from PyPI at install time, a channel the audit-gated pin cannot close, and
+the compromise lands in the same privilege tier the app's polkit rule
+opens. Cargo-locked builds (lazycsv 000540, USBGuardGUI 000620) remain
+legit under this rule: hash-pinned in-repo is the accepted pattern. Scope:
+machine state -- what migrations own; per-project dev ecosystems stay
+governed by the per-project rule below.
+
 **No AUR or yay.** Packages not in Arch official repos come from the
 upstream release assets, then nix, then from source. Language runtimes
 (rust, python, go, node, zig, bun) are managed globally by mise;
