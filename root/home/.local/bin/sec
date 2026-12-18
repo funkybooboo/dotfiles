@@ -101,10 +101,12 @@ if command -v usbguard >/dev/null 2>&1; then
   [[ "${_blocked:-0}" -gt 0 ]] && printf ', %s BLOCKED' "$_blocked"
   printf '%s\n' "$N"
   label "notifier"
-  if systemctl --user is-active --quiet usbguard-notifier.service 2>/dev/null; then
-    ok; printf ' device pop-ups live\n'
+  # The decision surface is usbguard-prompt.service (the quickshell panel
+  # leg, 000619/000620); usbguard-notifier died with 000611's retirement.
+  if systemctl --user is-active --quiet usbguard-prompt.service 2>/dev/null; then
+    ok; printf ' decision panel live (watch + spool + drain IPC)\n'
   else
-    warn; printf ' usbguard-notifier down (starts with the graphical session)\n'
+    warn; printf ' usbguard-prompt down (starts with the graphical session)\n'
   fi
 else
   off; printf ' not installed\n'
