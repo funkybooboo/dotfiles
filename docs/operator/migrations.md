@@ -406,7 +406,12 @@ themselves were deleted -- git history owns them.
 - `000602` retired-software -- minecraft launcher + weasis +
   android-udev/adbusers removed idempotently (operator demand audit
   2026-11-27; data preserved -- minecraft worlds, flatpak app data; the
-  install migrations were deleted from the tree, recoverable in git)
+  install migrations were deleted from the tree, recoverable in git).
+  Guard fix (DEB-6): the removal loop tested `-e` alone, which is
+  FALSE for a broken symlink -- the live desktop-entry link outlived
+  its deleted repo file and made update-desktop-database warn on
+  every run. The guard now also matches `-L`, so a re-run sweeps
+  dangling links (the same trap _common.sh's unlink_stale exists for)
 - `000603` librewolf-policies -- policies.json with ensure-semantics: the
   operator's curated posture (AI controls blocked, telemetry dead,
   HTTPS-only) was UNTRACKED and 000307's roll helper destroys the whole

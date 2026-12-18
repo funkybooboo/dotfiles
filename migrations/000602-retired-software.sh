@@ -26,7 +26,7 @@ for f in "$HOME/.local/bin/minecraft-launcher" \
          "$HOME/.local/share/applications/minecraft-launcher.desktop" \
          "$HOME/.local/share/icons/hicolor/symbolic/apps/minecraft-launcher.svg" \
          "$HOME/.cache/dotfiles-downloads/Minecraft.tar.gz"; do
-  if [[ -e "$f" ]]; then
+  if [[ -e "$f" || -L "$f" ]]; then
     rm -f "$f" && ok "removed ${f/$HOME/\~}"
   fi
 done
