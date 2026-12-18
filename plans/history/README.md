@@ -37,3 +37,12 @@ root, the guards' self-test, docs role homes, the plans layer, the
 locked runtime, CI. The record:
 [2026-12-17-DEB-4.md](2026-12-17-DEB-4.md); the story:
 [DEB-4](../stories/DEB-4-template-adoption.md).
+
+## The wallet leg (2026-12-18)
+
+The operator's Nano S Plus joins the declarative fold: Ledger Live
+via the nix tier, Ledger's udev rule, and the launcher entry nix
+never installs by itself -- plus the 000602 broken-symlink guard
+fix found on the way. The record:
+[2026-12-18-DEB-6.md](2026-12-18-DEB-6.md); the story:
+[DEB-6](../stories/DEB-6-ledger-live.md).
