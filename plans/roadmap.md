@@ -40,4 +40,13 @@ schedule, not the agent's.
   resident mode as first-class. Scheduled by the operator naming the
   story; starts at the operator's word.
 
+- **The native-app sandboxing arc (parked, documented)** -- the
+  fleet-lockdown gap that remains after DEB-10: native GUI apps run
+  unsandboxed (opensnitch gates their network; nothing else
+  constrains them), while flatpaks sandbox by construction. A future
+  bubblejail-class arc could confine the big natives. Real work,
+  deliberately unscheduled: usbguard + opensnitch + auditd hold the
+  line, and the cost/benefit has not earned a queue slot. Revisit
+  when the boundary's posture asks for it, not before.
+
 <!-- A dead idea is removed completely -- see plans/README.md. -->
