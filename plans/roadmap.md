@@ -30,4 +30,16 @@ schedule, not the agent's.
   honest answers to a broken path, and a fixed path may not need
   them. A story then; an [open question](./open-questions.md) now.
 
+- **The USBGuardGUI fork arc** -- upgrade the onyks-os GUI's
+  notification flow (action choices, options as settings) on a
+  funkybooboo fork pinned like the other sources/* projects, PR
+  upstream through their design-first process (issue -> DCO commits
+  -> make verify), and once the upgraded flow is driven live and
+  LIKED, retire the custom QML panel (000619's legs) -- the GUI
+  becomes the whole surface again, by merit this time. Eyes open:
+  notifications fire only while the GUI runs, so this arc re-opens
+  the resident/tray question tonight's shape closed; the fork's
+  design conversation should treat a livable resident mode as
+  first-class. Nothing starts until the operator schedules it.
+
 <!-- A dead idea is removed completely -- see plans/README.md. -->
