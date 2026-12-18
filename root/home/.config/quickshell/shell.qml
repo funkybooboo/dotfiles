@@ -57,6 +57,25 @@ ShellRoot {
 
   NotificationPanel {}
 
+  // The USBGuard decision panel (DEB-7, 000619). Not toggled by a keybind
+  // like the others: the usbguard-prompt handler opens it through the
+  // "usbguard" IPC target below when a device lands blocked.
+  UsbguardPrompt {}
+
+  // The USBGuard decision entry point. The handler script
+  // (root/home/.local/bin/usbguard-prompt) writes the request to a
+  // spool file (one JSON line per blocked insert -- the 0.3.2 CLI
+  // cannot pass string args to an IpcHandler function), then calls
+  // this argument-less show; the call's failure tells it the shell is
+  // unreachable and it falls back to the notification toast.
+  IpcHandler {
+    target: "usbguard"
+
+    function drain(): string {
+      return Usbguard.drain();
+    }
+  }
+
   // One process now owns what nine daemons used to, and none of the old probes
   // reach it: `pgrep mako`, `makoctl`, `brightnessctl -m` and friends said whether
   // each daemon was alive and what it thought. This is the replacement, and it is

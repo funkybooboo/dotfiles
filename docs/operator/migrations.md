@@ -26,7 +26,7 @@ running Podman container images.
 
 ## Migrations
 
-179 migrations grouped by concern; every one is listed under its range below.
+180 migrations grouped by concern; every one is listed under its range below.
 `ls migrations/` for the raw list. The notes are the doc of record: a
 migration that is not listed here does not exist as far as the docs are
 concerned, and `tools/lint.sh` enforces exactly that (count, phantom
@@ -40,7 +40,7 @@ references, coverage).
 | `000300`-`000330` | Desktop, Hyprland, browsers, media |
 | `000400`-`000420` | System services |
 | `000500`-`000591` | Applications |
-| `000600`-`000618` | Roll-forward, self-healing, fleet lockdown, repo hooks, apps the tier ladder routes to nix |
+| `000600`-`000619` | Roll-forward, self-healing, fleet lockdown, repo hooks, apps the tier ladder routes to nix |
 
 `sudo` is a preflight prerequisite (not installed by a migration).
 
@@ -388,7 +388,7 @@ themselves were deleted -- git history owns them.
   framework vanish event #3; interim OPS-8 wiring until prometheus alert
   rules land
 
-### Roll-forward, self-healing, fleet lockdown, repo hooks, nix-tier apps (`000600`-`000618`)
+### Roll-forward, self-healing, fleet lockdown, repo hooks, nix-tier apps (`000600`-`000619`)
 
 - `000600` rollforward -- runtime roll-forward (runtimes + caches only):
   pacman system upgrade (the roll-forward policy home -- install_pacman only
@@ -500,7 +500,10 @@ themselves were deleted -- git history owns them.
   watching the system daemon over IPC (wheel-allowed, no sudo); the fish
   function `usb` is the CLI workflow in one word (list devices, name the
   blocked, print the approve command). Gate: a new USB device pops a
-  notification, `usb` shows it, one allow-device --permanent blesses it
+  notification, `usb` shows it, one allow-device --permanent blesses it.
+  RETIRED by 000619: the in-house prompt daemon took over the whole
+  surface (banners included) with clickable decisions added; the
+  package, unit and flake entry are gone, `usb` stays
 - `000612` security-dashboard -- the `sec` one-screen security snapshot
   (fleet lockdown): every layer's live state on one unprivileged screen --
   kernel + Secure Boot, the sysctl pins (drift-checks each against its
@@ -589,6 +592,28 @@ themselves were deleted -- git history owns them.
   one-time `usb` -> allow-device --permanent blessing, after which the
   uaccess rule owns access. Gate: `ledger-live` opens and recognizes a
   plugged, blessed Nano.
+- `000619` usbguard-prompt -- the actionable USBGuard surface (fleet
+  lockdown, DEB-7): a login-time user daemon runs
+  `usbguard watch --exec` and spawns the tracked handler per IPC
+  event; a blocked insert becomes the shell's CENTERED decision panel
+  (UsbguardPrompt.qml, its own overlay -- not a notification; the
+  toast variant clipped its three buttons) with the device's name,
+  vendor:product and serial. Esc, Enter and a scrim click all decide
+  "keep"; only an explicit Allow button allows, permanently or for
+  the session, and the confirmations banner through the notification
+  layer. Two 0.3.2 CLI traps shaped the plumbing (both in
+  hyprland.md): string args to an IpcHandler function never get
+  their parser slot, and a function named "show" collides with the
+  ipc show subcommand -- so the request rides a spool file (atomic
+  tmp+mv) and the call is the argument-less `usbguard drain`, with
+  the critical toast as the dead-shell fallback. Boot-flood Present
+  events and Update churn are silent by design. Retires
+  usbguard-notifier (000611): banners (allowed inserts, removals)
+  moved here; `usb` fish stays as the CLI fallback. Gate verified
+  live, all three steps: fake-env insert -> panel -> keep blocked;
+  Nano replug -> removed + allowed banners; Nano's permanent rule
+  removed by hand -> replug -> real panel -> "Allow permanently"
+  click -> rule restored (same device hash), device allowed
 
 ### Writing a migration
 

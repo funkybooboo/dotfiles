@@ -46,3 +46,12 @@ never installs by itself -- plus the 000602 broken-symlink guard
 fix found on the way. The record:
 [2026-12-18-DEB-6.md](2026-12-18-DEB-6.md); the story:
 [DEB-6](../stories/DEB-6-ledger-live.md).
+
+## The USB decision panel (2026-12-18)
+
+USBGuard's decision becomes a centered overlay with Allow/Keep
+buttons -- its own system, not a notification -- riding a spool file
+and an argument-less IPC call around two 0.3.2 CLI traps, with the
+passive notifier (000611) retired underneath it. The record:
+[2026-12-18-DEB-7.md](2026-12-18-DEB-7.md); the story:
+[DEB-7](../stories/DEB-7-usbguard-prompt.md).

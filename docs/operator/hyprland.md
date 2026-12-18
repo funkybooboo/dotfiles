@@ -27,6 +27,16 @@ When you would read it: before touching anything under ~/.config/hypr or the qui
 ## Quickshell IPC + hot-reload
 
 - Keybind side: bare `quickshell ipc call shell <fn>` works (Hyprland's exec PATH has /usr/bin; only ~/.local/bin needs absolute paths).
+- THE 0.3.2 CALL PARSER CANNOT PASS STRING ARGS (000619): an IpcHandler
+  function with a string param registers and introspects fine, but the
+  CLI never creates the argument slot -- `qs ipc call target fn hello`
+  dies with "The following argument was not expected" while int params
+  (`volume 5`) parse. Upstream's callJson PR exists for this. Workaround:
+  write the payload to a file (atomically) and call an argument-less
+  function that reads it. And NAME the function carefully: a function
+  called `show` collides with the ipc show subcommand, and `qs ipc call
+  target show` prints the metadata listing instead of calling (exit 0 --
+  a silent wrong-answer; `drain` is what 000619 uses).
 - QML-side debugging trick: restart with stderr captured via `uwsm app -- sh -c "exec quickshell 2>>~/.cache/qs-debug.log"` (plain `uwsm app -- quickshell` sends stderr nowhere findable; the journal has nothing).
 - HOT-RELOAD DOES NOT FIRE on link_tree'd QML files replaced by sed -i / editors that rename-replace (the watcher holds the replaced inode; verified live: edits sat unapplied through three reload attempts). After editing the repo's QML, restart quickshell. From agent bash, launch via the compositor so the process is not a child of the tool call (a foreground `uwsm app -- quickshell` from the bash tool BLOCKS the call and dies when it aborts): `hyprctl dispatch 'hl.dsp.exec_cmd("uwsm app -- quickshell")'`. stderr goes to quickshell's own log at /run/user/1000/quickshell/by-id/<id>/log.qslog (binary framing; grep --text). A new .qml file in the repo is NOT visible to a running shell until it is symlinked into the live ~/.config/quickshell/ -- otherwise the load dies with "X is not a type". QML's JS engine (V4) rejects OBJECT spread `{...obj}` outright (array spread `[...a, b]` is fine) and quickshell has no QtQuick.Controls in this config by design.
 - RESTART MEANS KILL FIRST: quickshell is NOT single-instance. A plain relaunch leaves the old instance running beside the new one, both rendering the bar/panels, and the orphan grows (2026-11-06: a 09:09 instance survived two relaunches, peaked 3.1G RSS + 600M swap over 2.5h -- repeated config-reload churn does not return QML memory -- until earlyoom shot it; its replacement idled at 83M). Restarting is desktop-visible (bar blinks off/on) and needs the user's go-ahead; then `pkill -x quickshell` (exact name -- no self-match trap), wait a beat, then the hyprctl dispatch exec_cmd above. Orphan check: `pgrep -a quickshell` (also check RSS: an instance far above ~100M after a dev-heavy session needs a restart).

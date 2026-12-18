@@ -30,15 +30,11 @@
             # Not in Arch's official repos (AUR-only, excluded by policy),
             # so nix is the first tier that can serve it.
             aide
-            # usbguard-notifier: the USBGuard user surface (000611) --
-            # desktop pop-ups on device insert/allow/block, riding the
-            # session notification daemon. Upstream USBGuard has no GUI
-            # (the official Qt applet was removed); the wiki's
-            # substitutes are AUR-only, which the tier policy excludes,
-            # so nix is the first legit tier.
-            usbguard-notifier
-            # digital: hneemann's digital circuit simulator. Not in Arch's
-            # official repos, so nix is the first tier that can provide it.
+            # usbguard-prompt era note: usbguard-notifier (000611) was
+            # RETIRED by migration 000619 -- the in-house prompt daemon
+            # (root/home/.local/bin/usbguard-prompt + its user unit) owns
+            # the USBGuard notification surface now, clickable buttons
+            # included; the nix package and its flake entry are gone.
             digital
             # ungoogled-chromium: privacy-hardened chromium (Google
             # integration/updater/telemetry stripped). Arch's official repos

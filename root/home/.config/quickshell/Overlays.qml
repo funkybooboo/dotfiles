@@ -20,6 +20,7 @@ Singleton {
   readonly property string powerMode: "powerMode"
   readonly property string cheatsheet: "cheatsheet"
   readonly property string notificationPanel: "notificationPanel"
+  readonly property string usbguardPrompt: "usbguardPrompt"
 
   property string current: ""
 

@@ -1,0 +1,31 @@
+[Unit]
+# The actionable USBGuard surface (DEB-7, 000619): owns the watch on
+# the usbguard IPC and spawns the prompt handler per event -- a
+# blocked insert becomes a critical toast with Allow/Keep buttons
+# instead of a journal line. Retires usbguard-notifier (000611), the
+# passive banner leg; the `usb` fish function remains the CLI path.
+Description=USBGuard actionable device prompts
+After=graphical-session.target
+
+# Start-limit keys live in [Unit], NOT [Service] (the 000611 lesson,
+# caught by the lint gate: systemd silently ignores unknown section
+# keys, so a misplaced backstop arms nothing).
+StartLimitIntervalSec=60
+StartLimitBurst=5
+
+[Service]
+Type=simple
+# usbguard is the pacman system package (/usr/bin). The handler lives
+# in the linked dotfiles tree (%h/.local/bin). --wait bridges daemon
+# IPC sockets not up yet at login: the unit waits instead of dying.
+ExecStart=/usr/bin/usbguard watch --wait --exec %h/.local/bin/usbguard-prompt
+
+# It speaks to the system usbguard daemon's IPC socket (wheel is
+# allowed in the daemon conf) and to the session's notification
+# daemon (quickshell, actionsSupported). If either is not up yet,
+# retry briefly rather than respawn forever.
+Restart=on-failure
+RestartSec=3
+
+[Install]
+WantedBy=graphical-session.target
