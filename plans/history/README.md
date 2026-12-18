@@ -55,3 +55,12 @@ and an argument-less IPC call around two 0.3.2 CLI traps, with the
 passive notifier (000611) retired underneath it. The record:
 [2026-12-18-DEB-7.md](2026-12-18-DEB-7.md); the story:
 [DEB-7](../stories/DEB-7-usbguard-prompt.md).
+
+## The manager window (2026-12-18)
+
+The onyks-os USBGuardGUI joins as the on-demand manager -- pinned at
+v0.2.1, audit-gated, exempt from the sources auto-roll -- after a
+live comparison retired and then restored the panel within the hour:
+the panel owns decisions, the GUI owns management. The record:
+[2026-12-18-DEB-8.md](2026-12-18-DEB-8.md); the story:
+[DEB-8](../stories/DEB-8-usbguard-gui.md).
