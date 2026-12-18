@@ -211,4 +211,22 @@ if (( _RUN_FIRMWARE )); then
   fi
 fi
 
-print_summary
+# --- the machine's verdict on itself (the ending, always last) ----------------
+# print_summary is the run's verdict -- exit 1 when any migration recorded
+# an error -- so its status is captured and re-exited after the snapshot:
+# migrate.sh's exit code stays the contract it always was, and sec still
+# gets the last word on screen. Non-fatal by design: sec is a read-only
+# view; its own failures never mark the run. The linked copy is used, and
+# a first run without it gets a dim note instead (000420 links it later).
+_summary_rc=0
+print_summary || _summary_rc=$?
+
+if [[ -x "$HOME/.local/bin/sec" ]]; then
+  echo ""
+  echo -e "  ${DIM}-- sec: the machine's verdict on itself, as the run ends --${NC}"
+  "$HOME/.local/bin/sec" || true
+else
+  echo -e "  ${DIM}(sec not linked yet -- it ends the next run)${NC}"
+fi
+
+exit $_summary_rc
