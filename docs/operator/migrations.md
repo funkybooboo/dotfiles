@@ -26,7 +26,7 @@ running Podman container images.
 
 ## Migrations
 
-181 migrations grouped by concern; every one is listed under its range below.
+182 migrations grouped by concern; every one is listed under its range below.
 `ls migrations/` for the raw list. The notes are the doc of record: a
 migration that is not listed here does not exist as far as the docs are
 concerned, and `tools/lint.sh` enforces exactly that (count, phantom
@@ -39,7 +39,7 @@ references, coverage).
 | `000200`-`000241` | Dev tools, one migration per package |
 | `000300`-`000330` | Desktop, Hyprland, browsers, media |
 | `000400`-`000420` | System services |
-| `000500`-`000591` | Applications |
+| `000500`-`000592` | Applications |
 | `000600`-`000623` | Roll-forward, self-healing, fleet lockdown, repo hooks, apps the tier ladder routes to nix |
 
 `sudo` is a preflight prerequisite (not installed by a migration).
@@ -390,6 +390,15 @@ themselves were deleted -- git history owns them.
   timer + lingering and pushes state changes to the phone -- born from
   framework vanish event #3; interim OPS-8 wiring until prometheus alert
   rules land
+- `000592` thunar-archive -- the archive context menu (DEB-11 leg one):
+  thunar-archive-plugin + xarchiver, both tier 1 pacman. The right-click
+  Extract entries come from the plugin, which 000554's thunar never
+  carried, and the plugin is INERT without a GUI backend it recognizes
+  -- the CLI tools (unzip, 7z, bsdtar) don't count. xarchiver over
+  file-roller: the lightest GTK frontend, no GNOME deps. Thunar loads
+  plugins at startup only; a running instance needs `thunar -q` before
+  the entries attach. Gate: right-click a .zip shows Extract Here, and
+  it extracts in place
 
 ### Roll-forward, self-healing, fleet lockdown, repo hooks, nix-tier apps (`000600`-`000623`)
 

@@ -13,8 +13,11 @@ For how work flows from here:
 
 ## Now
 
-Nothing in flight. The queue's top item is the operator's to
-schedule, not the agent's.
+- **DEB-11 leg two: Thunar's Open Terminal** -- the archive leg
+  shipped (000592); the terminal leg is open, facts on record in
+  [the story](stories/DEB-11-thunar-right-click.md). The fix starts
+  from a live diagnosis of how exo-open 4.20 discovers terminals,
+  then lands as tracked config or a package.
 
 ## Next
 
