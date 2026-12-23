@@ -13,8 +13,9 @@ For how work flows from here:
 
 ## Now
 
-Nothing in flight. The queue's top item is the operator's to
-schedule, not the agent's.
+- **DEB-12's gate** -- the dedupe is live on this machine; the
+  story closes done when the operator confirms the launcher
+  lists OrcaSlicer and Neovim exactly once, both launching.
 
 ## Next
 

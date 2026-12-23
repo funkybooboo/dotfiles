@@ -26,7 +26,7 @@ running Podman container images.
 
 ## Migrations
 
-182 migrations grouped by concern; every one is listed under its range below.
+183 migrations grouped by concern; every one is listed under its range below.
 `ls migrations/` for the raw list. The notes are the doc of record: a
 migration that is not listed here does not exist as far as the docs are
 concerned, and `tools/lint.sh` enforces exactly that (count, phantom
@@ -39,7 +39,7 @@ references, coverage).
 | `000200`-`000241` | Dev tools, one migration per package |
 | `000300`-`000330` | Desktop, Hyprland, browsers, media |
 | `000400`-`000420` | System services |
-| `000500`-`000592` | Applications |
+| `000500`-`000593` | Applications |
 | `000600`-`000623` | Roll-forward, self-healing, fleet lockdown, repo hooks, apps the tier ladder routes to nix |
 
 `sudo` is a preflight prerequisite (not installed by a migration).
@@ -399,6 +399,22 @@ themselves were deleted -- git history owns them.
   plugins at startup only; a running instance needs `thunar -q` before
   the entries attach. Gate: right-click a .zip shows Extract Here, and
   it extracts in place
+- `000593` launcher-dedupe -- one launcher entry per visible app: two
+  NoDisplay=true shadows in `~/.local/share/applications` (which
+  outranks both the nix profile's share dir and /usr/share) hide the
+  packaged `com.orcaslicer.OrcaSlicer.desktop` (nix) and
+  `org.neovim.nvim.desktop` (pacman) while keeping their function --
+  mime defaults and the orcaslicer:// scheme resolve to the same
+  Exec. The visible entries stay the repo's own hand-files:
+  orca-slicer.desktop (`000623`, stable ~/.nix-profile paths) and
+  Neovim.desktop (`000319`, wraps nvim in ghostty; the packaged one
+  rides Terminal=true, which Wayland launchers handle badly).
+  Quickshell's DesktopEntries is spec-compliant (ID-keyed,
+  XDG_DATA_HOME wins, NoDisplay filtered), so one shadow per ID is
+  the whole fix; the other near-duplicates (ledger-live,
+  chromium-browser, rpi-imager) are same-ID pairs where ~/.local
+  already wins -- single entries, no action. Gate: the launcher
+  lists OrcaSlicer and Neovim exactly once each, and both launch
 
 ### Roll-forward, self-healing, fleet lockdown, repo hooks, nix-tier apps (`000600`-`000623`)
 

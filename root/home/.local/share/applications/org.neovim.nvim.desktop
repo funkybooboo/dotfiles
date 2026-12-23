@@ -1,0 +1,21 @@
+# Shadow of /usr/share/applications/org.neovim.nvim.desktop (pacman
+# nvim): same function, NoDisplay=true so the launcher stops listing
+# a second Neovim. The repo's own Neovim.desktop (000319, wraps nvim
+# in ghostty) is the visible entry; the packaged one rides
+# Terminal=true, which Wayland launchers handle badly anyway.
+# XDG_DATA_HOME outranks /usr/share, so this copy wins by ID. The
+# text/plain mime default resolves to this ID and launches the same
+# Exec -- behavior unchanged, only the listing hides.
+[Desktop Entry]
+Type=Application
+Name=Neovim
+GenericName=Text Editor
+Comment=Edit text files
+TryExec=nvim
+Exec=nvim %F
+Terminal=true
+Icon=nvim
+Categories=Utility;TextEditor;Development;ConsoleOnly;
+StartupNotify=false
+NoDisplay=true
+MimeType=text/english;text/plain;text/x-makefile;text/x-c++hdr;text/x-c++src;text/x-chdr;text/x-csrc;text/x-java;text/x-moc;text/x-pascal;text/x-tcl;text/x-tex;application/x-shellscript;text/x-c;text/x-c++;

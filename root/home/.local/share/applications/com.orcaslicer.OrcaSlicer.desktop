@@ -1,0 +1,21 @@
+# Shadow of ~/.nix-profile/share/applications/com.orcaslicer.OrcaSlicer.desktop
+# (nix orca-slicer): same function, NoDisplay=true so the launcher
+# stops listing a second OrcaSlicer. The repo's own
+# orca-slicer.desktop (000623, Exec/Icon through the stable
+# ~/.nix-profile symlink) is the visible entry. XDG_DATA_HOME
+# outranks the nix profile's share dir, so this copy wins by ID;
+# anything that still names the ID (mime, orcaslicer:// scheme)
+# launches the same Exec.
+[Desktop Entry]
+Name=OrcaSlicer
+GenericName=3D Printing Software
+Icon=OrcaSlicer
+Exec=orca-slicer %U
+Terminal=false
+Type=Application
+MimeType=model/stl;model/3mf;application/vnd.ms-3mfdocument;application/prs.wavefront-obj;application/x-amf;x-scheme-handler/orcaslicer;model/step;
+Categories=Graphics;3DGraphics;Engineering;
+Keywords=3D;Printing;Slicer;slice;3D;printer;convert;gcode;stl;obj;amf;SLA
+StartupNotify=false
+StartupWMClass=orca-slicer
+NoDisplay=true
