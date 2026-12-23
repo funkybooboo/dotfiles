@@ -26,7 +26,7 @@ running Podman container images.
 
 ## Migrations
 
-183 migrations grouped by concern; every one is listed under its range below.
+182 migrations grouped by concern; every one is listed under its range below.
 `ls migrations/` for the raw list. The notes are the doc of record: a
 migration that is not listed here does not exist as far as the docs are
 concerned, and `tools/lint.sh` enforces exactly that (count, phantom
@@ -40,7 +40,7 @@ references, coverage).
 | `000300`-`000330` | Desktop, Hyprland, browsers, media |
 | `000400`-`000420` | System services |
 | `000500`-`000593` | Applications |
-| `000600`-`000623` | Roll-forward, self-healing, fleet lockdown, repo hooks, apps the tier ladder routes to nix |
+| `000600`-`000621` | Roll-forward, self-healing, fleet lockdown, repo hooks, apps the tier ladder routes to nix |
 
 `sudo` is a preflight prerequisite (not installed by a migration).
 
@@ -399,24 +399,24 @@ themselves were deleted -- git history owns them.
   plugins at startup only; a running instance needs `thunar -q` before
   the entries attach. Gate: right-click a .zip shows Extract Here, and
   it extracts in place
-- `000593` launcher-dedupe -- one launcher entry per visible app: two
-  NoDisplay=true shadows in `~/.local/share/applications` (which
-  outranks both the nix profile's share dir and /usr/share) hide the
-  packaged `com.orcaslicer.OrcaSlicer.desktop` (nix) and
-  `org.neovim.nvim.desktop` (pacman) while keeping their function --
-  mime defaults and the orcaslicer:// scheme resolve to the same
-  Exec. The visible entries stay the repo's own hand-files:
-  orca-slicer.desktop (`000623`, stable ~/.nix-profile paths) and
+- `000593` launcher-dedupe -- one launcher entry per visible app: a
+  NoDisplay=true shadow in `~/.local/share/applications` (which
+  outranks /usr/share) hides the packaged `org.neovim.nvim.desktop`
+  (pacman) while keeping its function -- the text/plain mime default
+  resolves to the same Exec. The visible entry stays the repo's own
   Neovim.desktop (`000319`, wraps nvim in ghostty; the packaged one
   rides Terminal=true, which Wayland launchers handle badly).
   Quickshell's DesktopEntries is spec-compliant (ID-keyed,
   XDG_DATA_HOME wins, NoDisplay filtered), so one shadow per ID is
   the whole fix; the other near-duplicates (ledger-live,
   chromium-browser, rpi-imager) are same-ID pairs where ~/.local
-  already wins -- single entries, no action. Gate: the launcher
-  lists OrcaSlicer and Neovim exactly once each, and both launch
+  already wins -- single entries, no action. The orca-slicer shadow
+  this migration first carried left the tree with the nix build's
+  retirement: the flatpak exports the same desktop ID the shadow
+  was hiding. Gate: the launcher lists Neovim exactly once, and it
+  launches
 
-### Roll-forward, self-healing, fleet lockdown, repo hooks, nix-tier apps (`000600`-`000623`)
+### Roll-forward, self-healing, fleet lockdown, repo hooks, nix-tier apps (`000600`-`000621`)
 
 - `000600` rollforward -- runtime roll-forward (runtimes + caches only):
   pacman system upgrade (the roll-forward policy home -- install_pacman only
@@ -680,16 +680,22 @@ themselves were deleted -- git history owns them.
   signal channel, not a boundary. Gate: the sec cves row, the
   armed timer, and a hand-run of the script printing counts and
   sending nothing when no CRITICAL is present
-- `000623` orca-slicer -- the flatpak-to-nix move that earned it (DEB-10's
-  trust-table pass): was Flathub (community-built, no per-app signatures);
-  nixpkgs carries it, PR-reviewed, hash-locked by the pin, cache-signed,
-  and the nix build LAUNCHES CLEAN here -- verified live. The two other
-  candidates were tried the same day and stayed flatpak ON EVIDENCE:
-  localsend's nix build hits the 000582 core-dump (the record already
-  knew), heroic's nix wrap dies on /etc/zoneinfo. The old flatpak
-  install migration left the tree (git history holds it) so fresh
-  machines never get the flatpak; the live flatpak removal was a direct
-  act outside migrations (the 2026-12-18 ruling), data preserved
+- `orca-slicer` -- RETIRED to the flatpak (2026-12-23, the move-back
+  the render test forced): the flatpak-to-nix move's gate was
+  "launches clean" -- and it did, but launching is not rendering, and
+  the first render test since the move failed. The nix closure is
+  libglvnd+gbm only, no Mesa of its own, so the EGL dispatcher leans
+  on the system vendor inside a nix-glibc process, and that fails on
+  this machine (the LocalSend class): Wayland/EGL dies in GLAD
+  loader init, X11/GLX dies earlier still, in GL canvas widget
+  construction -- both paths tested live, twice. Flathub's sandboxed
+  GL is the tier that works and its 2.5.4 is current again; the
+  install migration and its desktop file left the tree (git history
+  holds them), configs stayed put under ~/.config/OrcaSlicer (the
+  flatpak binds home), and the launcher-dedupe shadow carrying the
+  same desktop ID left with them -- it would have hidden the
+  flatpak's own export. The upstream AppImage (system GL, the
+  stronger tier) is the untested future option
 
 ### Writing a migration
 

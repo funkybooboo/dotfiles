@@ -55,19 +55,16 @@
             # The device-side udev rules live in root/etc/udev/rules.d/
             # and the install migration is 000618-ledger-live.sh.
             ledger-live-desktop
-            # orca-slicer: was Flathub, now the nix tier (000623, DEB-10's
-            # trust-table pass -- the ONLY one of the three candidates
-            # whose nix build works here: nixpkgs carries it at current,
-            # PR-reviewed, hash-locked by this pin, cache-signed). LocalSend
-            # and Heroic were tried the same day and STAYED flatpak on
-            # evidence: LocalSend's Flutter binary dlopens the system
-            # libEGL.so.1 inside a nix-glibc process and core-dumps
-            # (eglGetPlatformDisplayEXT, the 000582 finding re-verified
-            # 2026-12-18); Heroic's nix AppImage wrap bwraps a hard path
-            # to /etc/zoneinfo, which Arch's tzdata does not provide.
-            # Flathub's GL/runtime sandboxes are the tier that WORKS for
-            # those two -- their trust-table rows say so.
-            orca-slicer
+            # orca-slicer: RETIRED from this profile 2026-12-23, back to
+            # Flathub by render test -- the nix closure is libglvnd+gbm
+            # only (no Mesa of its own), the system EGL vendor inside a
+            # nix-glibc process fails GLAD init here (the LocalSend
+            # class), and the GLX path dies in widget construction.
+            # Launching clean was never rendering; the trust-table row
+            # flipped with the evidence. LocalSend and Heroic stay
+            # flatpak on their own evidence (000582 core-dump;
+            # /etc/zoneinfo bwrap path) -- Flathub's GL/runtime sandboxes
+            # are the tier that WORKS for all three now.
             # espanso-wayland: text expander, Wayland build. Not in Arch's
             # official repos, and upstream's only Linux Wayland asset is a Debian
             # .deb, so tier 2 cannot serve Arch at all. AUR does carry

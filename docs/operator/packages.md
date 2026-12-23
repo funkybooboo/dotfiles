@@ -70,7 +70,7 @@ report (the OPS-59 lesson: nobody reads those).
 | gcx | 2 | GPG-verified release assets (000553). |
 | Proton Drive | 2 | sha256 against upstream-published checksums (000551). |
 | Proton-GE (Steam) | 2 | sha256 against upstream-published checksums (000578). |
-| OrcaSlicer | 3 | Was Flathub; nixpkgs carries it and the nix build LAUNCHES CLEAN here (000623, verified live). The project also publishes its own sha256'd flatpak and AppImage, but nix is the stronger tier. |
+| OrcaSlicer | 5 | Back to Flathub (2026-12-23): the nix build launched clean but could not RENDER here -- its closure is libglvnd+gbm only (no Mesa of its own), the system EGL vendor inside a nix-glibc process fails GLAD init on this machine (the LocalSend class), and the GLX path dies in widget construction. Both tested live, twice. Flathub's sandboxed GL is the tier that works, and it carries 2.5.4 current. The upstream AppImage (tier 2, system GL) is the untested future option if the stronger tier is wanted. |
 | Heroic | 5 | The nix tier was tried (2026-12-18) and lost on evidence: its AppImage wrap bwraps a hard path to /etc/zoneinfo, which Arch's tzdata does not provide -- the launch dies before the UI. Flathub's sandbox provides it. Conscious choice, by test. |
 | Bottles | 5 | Flathub IS the sane distro for it (wine env management rides the flatpak runtime); sandboxing is the compensation for the weaker supply trust. Conscious choice. |
 | Proton Pass GUI | 5 | Proton's official Linux distro is the flatpak; no stronger tier carries it. |
