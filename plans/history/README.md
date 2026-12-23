@@ -83,3 +83,13 @@ Setup Mode, then `sbctl enroll-keys -m`), verified live -- the
 step DEB-1 held back on purpose is done, and nothing on the
 machine waits on a physical step. The record:
 [2026-12-18-secure-boot-enrollment.md](2026-12-18-secure-boot-enrollment.md).
+
+## The desktop corners (2026-12-23)
+
+Two Thunar right-click actions that had never worked turned out
+to be missing parts, not broken ones: an archive plugin that had
+never been installed, and a terminal category with nothing behind
+it since exo dropped its helpers database. Both gates passed live
+off the operator's own right-click. The record:
+[2026-12-23-DEB-11.md](2026-12-23-DEB-11.md); the story:
+[DEB-11](../stories/DEB-11-thunar-right-click.md).

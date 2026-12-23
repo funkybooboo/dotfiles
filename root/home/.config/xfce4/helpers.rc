@@ -1,0 +1,7 @@
+# exo-open's terminal category (Thunar's Open Terminal rides exo-open).
+# exo 4.20 ships no helpers database and no fallback beyond xfce4-terminal,
+# so the category must be named here: the value is the binary, exo resolves
+# its .desktop file and builds the command from the X-TerminalArg* keys
+# (ghostty ships them -- X-TerminalArgDir=--working-directory= is what makes
+# the right-clicked folder land in the new terminal).
+TerminalEmulator=ghostty
