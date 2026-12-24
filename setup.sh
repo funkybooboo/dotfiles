@@ -335,6 +335,18 @@ else
                 # so re-running setup.sh keeps ~/Projects current (--ff-only is safe and
                 # non-destructive; repos needing rebase are left alone and reported).
                 if git -C "$_dest" pull --ff-only --quiet 2>/dev/null; then
+                    # Converge submodules, but only INITIALIZE the missing ones
+                    # ('-' status): these repos are daily working copies that can
+                    # legitimately sit ahead of the parent's pin, so never move an
+                    # existing checkout back. Captured-string test, not a pipeline:
+                    # the house pipefail lesson (dotfiles PR #1).
+                    if [[ -f "$_dest/.gitmodules" ]]; then
+                        _sub_status=$(git -C "$_dest" submodule status 2>/dev/null || true)
+                        if grep -q '^-' <<<"$_sub_status"; then
+                            git -C "$_dest" submodule update --init --quiet 2>/dev/null \
+                                || _add_warning "$_name: submodule init failed"
+                        fi
+                    fi
                     ok "$_name (updated)"
                 else
                     skip "$_name (diverged or up-to-date; left as-is)"
@@ -346,7 +358,9 @@ else
                     _clone_url="$_url"
                 fi
                 info "cloning $_name -> ~/Projects/$_name..."
-                if git clone --quiet "$_clone_url" "$_dest"; then
+                # --recurse-submodules: a no-op for plain repos; brings in
+                # children (e.g. career-presence's surface repos) in one go.
+                if git clone --quiet --recurse-submodules "$_clone_url" "$_dest"; then
                     ok "$_name cloned"
                 else
                     warn "failed to clone $_name -- continuing"

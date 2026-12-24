@@ -13,6 +13,11 @@ For how work flows from here:
 
 ## Now
 
+- **DEB-15's gate** -- career-presence (the private repo) is up with
+  its README, the skill points at it, and setup.sh converges a fresh
+  machine into one clone; the story closes done when the operator
+  confirms `git submodule status` in the clone shows all three
+  surfaces at their published heads.
 - **DEB-12's gate** -- the dedupe is live on this machine; the
   story closes done when the operator confirms the launcher
   lists OrcaSlicer and Neovim exactly once, both launching.

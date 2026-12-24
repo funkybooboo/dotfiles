@@ -17,9 +17,10 @@ https://github.com/funkybooboo/lazycsv
 https://github.com/funkybooboo/ideas
 https://github.com/funkybooboo/lazymusic
 https://github.com/funkybooboo/erledigen
-https://github.com/funkybooboo/resume
-https://github.com/funkybooboo/funkybooboo
-https://github.com/funkybooboo/funkybooboo.github.io
+# career-presence (PRIVATE) carries the career surface repos as submodules
+# (resume, funkybooboo, funkybooboo.github.io) -- do not list those flat.
+# Needs SSH auth to clone; HTTPS will fail silently into the warning list.
+https://github.com/funkybooboo/career-presence
 https://github.com/funkybooboo/artisan-commerce
 https://github.com/funkybooboo/problem_practice
 https://github.com/funkybooboo/lazytrack
