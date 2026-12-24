@@ -9,16 +9,18 @@ launcher click)
 
 ## What shipped
 
-- **The interpreter pin** (000511, the 000309 chromium pattern) -- the
-  packaged /usr/bin/virt-manager launches through
+- **The interpreter pin, both binaries** (000511, the 000309
+  chromium pattern) -- the packaged /usr/bin/virt-manager and
+  /usr/bin/virt-install both launch through
   `#!/usr/bin/env python3`, and the session PATH puts mise's
   python/latest first, an interpreter with no PyGObject
-  (python-gobject is a system-python package); every launch, launcher
-  and terminal alike, died on `import gi` before a window appeared. A
-  ~/.local/bin/virt-manager wrapper execs the packaged script under
+  (python-gobject is a system-python package); every launch,
+  launcher and terminal alike, died on `import gi` before a window
+  appeared. ~/.local/bin wrappers exec the packaged scripts under
   /usr/bin/python3, and a same-ID desktop override in
   ~/.local/share/applications pins the launcher's Exec to the
-  wrapper's absolute path, immune to session PATH ordering.
+  virt-manager wrapper's absolute path, immune to session PATH
+  ordering.
 
 ## Acceptance criteria
 

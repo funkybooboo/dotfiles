@@ -1,7 +1,8 @@
 # 000511-virtualization.sh -- libvirt + virt-manager + QEMU + network config
 # Installs: libvirt virt-manager qemu-full dnsmasq edk2-ovmf swtpm
 # Deploys: /etc/libvirt/networks/default.xml, /etc/profile.d/libvirt.sh
-# Links:    ~/.local/bin/virt-manager (interpreter-pin wrapper),
+# Links:    ~/.local/bin/virt-manager and ~/.local/bin/virt-install
+#           (interpreter-pin wrappers),
 #           ~/.local/share/applications/virt-manager.desktop (user override
 #           of the packaged desktop entry)
 # Enables:  libvirtd.service, virtlogd.service
@@ -12,8 +13,11 @@
 #       /usr/bin/virt-manager launches through `#!/usr/bin/env python3`,
 #       and the session PATH puts mise's PyGObject-less python ahead of the
 #       system one, so every launch died on `import gi` before a window
-#       opened; the wrapper pins /usr/bin/python3 and the desktop override
-#       pins the launcher Exec to the wrapper's absolute path.
+#       opened; the wrappers pin /usr/bin/python3 and the desktop override
+#       pins the launcher Exec to the wrapper's absolute path. Both packaged
+#       binaries carry the env-python3 shebang: virt-manager (found first,
+#       2026-12-24) and virt-install (found the same day, second binary of
+#       the same package) -- the wrapper covers each.
 
 [[ -n "${_COMMON_LOADED:-}" ]] || source "$(dirname "${BASH_SOURCE[0]}")/_common.sh"
 
@@ -32,6 +36,7 @@ install_pacman \
 # launcher's Exec to the wrapper's absolute path, immune to session PATH
 # ordering.
 link_file "$DOTFILES_HOME/.local/bin/virt-manager" "$HOME/.local/bin/virt-manager"
+link_file "$DOTFILES_HOME/.local/bin/virt-install" "$HOME/.local/bin/virt-install"
 link_file "$DOTFILES_HOME/.local/share/applications/virt-manager.desktop" \
   "$HOME/.local/share/applications/virt-manager.desktop"
 

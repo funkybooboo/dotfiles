@@ -281,7 +281,8 @@ themselves were deleted -- git history owns them.
   launch died on `import gi` before a window opened -- a
   ~/.local/bin wrapper pins the system interpreter and a same-ID
   desktop override pins the launcher Exec to the wrapper's absolute
-  path (the 000309 chromium pattern)
+  path (the 000309 chromium pattern, both binaries: virt-manager and
+  virt-install)
 - `000520` proton-vpn -- Proton VPN CLI + GUI + the `vpn` wrapper script
 - `000521` globalprotect -- the OpenConnect VPN client for work
 - `000522` tailscale -- mesh VPN

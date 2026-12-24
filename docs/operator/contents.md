@@ -123,6 +123,8 @@ complete inventory, grouped by what they are for:
   env-python3 shebang resolved to mise's PyGObject-less python and
   died on `import gi` before any window; execs it under
   /usr/bin/python3 (000511)
+- `virt-install` -- the same interpreter-pin wrapper for virt-install,
+  DEB-14's second env-shebang binary (000511)
 - `gg` -- generate commit messages / branch names from the git diff
 - `ladybird-dev` -- ladybird build helper: incremental install from the
   ~/Projects/ladybird dev tree, `update` = ff-only master roll + rebuild,
