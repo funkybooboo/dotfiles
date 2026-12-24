@@ -49,17 +49,6 @@
 - Use specialized tools over raw shell; verify tool outputs before
   proceeding.
 
-## Delegation
-
-- Decide whether to delegate before you read any code.
-- Broad searches (where something is handled, every caller of a function): launch a `scout`.
-- A change that touches more than three files: launch a `worker` with the goal; don't read those files first.
-- Independent parts: one subagent each, launched in parallel.
-- A role's model is its default tier, not a ceiling: when a task needs more model than the role's default, pass a stronger `model` on the launch.
-- A quick lookup in one file or a one-line edit: do it yourself.
-- Don't redo a subagent's work to check it; read only the lines its report cites.
-- You keep the decisions and write the final answer.
-
 ## Best practices
 
 - Measure before optimizing; make it work -> make it right -> make it
