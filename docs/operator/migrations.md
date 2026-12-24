@@ -26,7 +26,7 @@ running Podman container images.
 
 ## Migrations
 
-182 migrations grouped by concern; every one is listed under its range below.
+183 migrations grouped by concern; every one is listed under its range below.
 `ls migrations/` for the raw list. The notes are the doc of record: a
 migration that is not listed here does not exist as far as the docs are
 concerned, and `tools/lint.sh` enforces exactly that (count, phantom
@@ -39,7 +39,7 @@ references, coverage).
 | `000200`-`000241` | Dev tools, one migration per package |
 | `000300`-`000330` | Desktop, Hyprland, browsers, media |
 | `000400`-`000420` | System services |
-| `000500`-`000593` | Applications |
+| `000500`-`000594` | Applications |
 | `000600`-`000621` | Roll-forward, self-healing, fleet lockdown, repo hooks, apps the tier ladder routes to nix |
 
 `sudo` is a preflight prerequisite (not installed by a migration).
@@ -415,6 +415,19 @@ themselves were deleted -- git history owns them.
   retirement: the flatpak exports the same desktop ID the shadow
   was hiding. Gate: the launcher lists Neovim exactly once, and it
   launches
+- `000594` orca-slicer -- the flatpak tier, back by render test
+  (DEB-13): `install_flatpak com.orcaslicer.OrcaSlicer`, the
+  convergence migration the operator called for after the move-back
+  left no migration producing the slicer. The nix experiment
+  launched clean but never drew -- closure libglvnd+gbm only, no
+  Mesa, the system EGL vendor inside a nix-glibc process fails
+  GLAD init here; GLX died in widget construction; both tested
+  live twice (the retirement entry in the roll-forward section
+  holds the full story, packages.md the tier row). Configs are NOT
+  sandboxed: the flatpak binds home, profiles live at
+  ~/.config/OrcaSlicer and crossed both tier moves unchanged. Gate:
+  the 3D plate RENDERS an imported model -- launching clean is not
+  the gate, the nix era taught that
 
 ### Roll-forward, self-healing, fleet lockdown, repo hooks, nix-tier apps (`000600`-`000621`)
 

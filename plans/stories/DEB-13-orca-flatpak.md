@@ -36,6 +36,13 @@ the operator's next Cults3D import)
   render and is the stronger tier; it stays the untested future
   option. The flatpak is the proven configuration: it rendered
   before the move.
+- **The convergence migration** (`000594`) -- the operator called
+  the gap: after the move-back, no migration produced OrcaSlicer,
+  so a fresh machine got nothing. The flatpak install is a
+  migration again (`install_flatpak`, idempotent), with the render
+  evidence and the real gate -- the plate draws -- written into
+  its header. An install migration, not a move migration; the
+  DEB-10 convention keeps its shape.
 
 ## Acceptance criteria
 
