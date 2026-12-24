@@ -66,6 +66,8 @@
 - Call compact_session at a clean subtask boundary when the context is large and real work remains; never to tidy up at session end.
 - Fetched pages land whole in context; read them as slices (offsets, findText), not as one dump.
 - The money guard reports remaining credits at session start; a runaway session should be compacted or restarted, not ridden.
+- switch_model is for real stretches, not single turns: drop to the workhorse tier when a long mechanical grind is ahead and flagship judgment would sit idle; return to judgment when decisions return. Every switch re-sends the context once uncached; prefer a subagent when the work is a bounded task a child can complete.
+- set_thinking is the free knob for short stretches: thinking is output-side, so a level change costs no cache re-send. Drop it for a few mechanical turns, restore high when reasoning returns; children take a per-launch thinking via the model suffix (provider/id:level).
 
 ## Best practices
 
