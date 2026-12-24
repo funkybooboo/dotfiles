@@ -77,10 +77,16 @@ while IFS= read -r u; do
     # The check's teeth are unit-content defects: unknown keys,
     # misplaced directives, unparsable values (the OnFailure lesson).
     # Everything verify says about the VERIFY ENVIRONMENT is noise,
-    # filtered by wording: CT-side executables and machine-provided
-    # targets never exist in a checkout, so "is not executable" (any
-    # errno: missing, permission) and "Unit ... not found" fire on
-    # every machine but the deployed one.
+    # filtered twice:
+    #   - scope: only lines naming THIS unit count. verify walks the
+    #     dependency closure, and the machine's own units ride along
+    #     with their own warnings -- on the CI runner that was
+    #     walinuxagent's and xfs_scrub's removed-option lines, red
+    #     on every unit whose closure reached them.
+    #   - wording: CT-side executables and machine-provided targets
+    #     never exist in a checkout, so "is not executable" (any
+    #     errno: missing, permission) and "Unit ... not found" fire
+    #     on every machine but the deployed one.
     # The output is captured, never piped into the if: under pipefail
     # a verify that flags anything exits 1, and the old pipe form
     # swallowed exactly those failures -- green locally while CI sat
@@ -88,6 +94,7 @@ while IFS= read -r u; do
     # surviving lines print with the failure: the gate does not
     # swallow its own evidence.
     _out=$(systemd-analyze verify "$u" 2>&1 \
+        | grep -F "$(basename "$u")" \
         | grep -vE "Executable .* missing|Failed to lookup|does not exist|is not executable|Unit .* not found" || true)
     if [ -n "$_out" ]; then
         fail "unit: $u"
