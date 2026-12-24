@@ -274,7 +274,15 @@ themselves were deleted -- git history owns them.
 - `000500` calcure -- TUI calendar + config (the calendar-tui launcher runs it)
 - `000501` television -- TUI channel-switcher / launcher (now in extra/)
 - `000510` steam -- pacman
-- `000511` virtualization -- libvirt + virt-manager + QEMU + network config
+- `000511` virtualization -- libvirt + virt-manager + QEMU + network
+  config + the launcher leg (2026-12-24): the packaged virt-manager
+  launches through `#!/usr/bin/env python3`, and the session PATH puts
+  mise's PyGObject-less python ahead of the system one, so every
+  launch died on `import gi` before a window opened -- a
+  ~/.local/bin wrapper pins the system interpreter and a same-ID
+  desktop override pins the launcher Exec to the wrapper's absolute
+  path (the 000309 chromium pattern, both binaries: virt-manager and
+  virt-install)
 - `000520` proton-vpn -- Proton VPN CLI + GUI + the `vpn` wrapper script
 - `000521` globalprotect -- the OpenConnect VPN client for work
 - `000522` tailscale -- mesh VPN

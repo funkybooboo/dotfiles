@@ -1,0 +1,21 @@
+# User override of the packaged virt-manager.desktop (dotfiles 000511).
+# WHY: the packaged entry's bare Exec=virt-manager resolves against the
+# session PATH, where mise's python runtime bin precedes both /usr/bin
+# and ~/.local/bin -- the env-python3 shebang inside /usr/bin/virt-manager
+# then runs the mise interpreter, which has no PyGObject (python-gobject
+# is a system-python package), and the launch dies on `import gi` before
+# any window opens. Absolute Exec pins every launcher start to the
+# wrapper, which pins the system interpreter. Same desktop ID, so it
+# wins by XDG precedence (~/.local/share/applications before
+# /usr/share); trimmed to English, the packaged original carries the
+# translations. The 000309 chromium override pattern.
+[Desktop Entry]
+Name=Virtual Machine Manager
+GenericName=Virtual machine viewer/manager
+Comment=Manage virtual machines
+Exec=/home/nate/.local/bin/virt-manager
+Icon=virt-manager
+Type=Application
+Terminal=false
+Categories=System;Emulator;GTK;
+Keywords=virtualization;libvirt;vm;vmm;qemu;xen;lxc;kvm;

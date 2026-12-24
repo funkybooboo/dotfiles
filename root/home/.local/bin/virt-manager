@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+#
+# virt-manager -- interpreter-pin wrapper for the packaged virt-manager
+# (dotfiles 000511).
+#
+# WHY: /usr/bin/virt-manager launches through `#!/usr/bin/env python3`,
+# so it runs whatever python3 comes first on PATH -- mise's
+# python/latest on this machine, which has no PyGObject
+# (python-gobject is a system-python package). Every launch died on
+# `import gi` before any window opened: the operator clicked, nothing
+# appeared. This wrapper pins /usr/bin/python3, immune to session PATH
+# ordering.
+#
+# PATH position: ~/.local/bin precedes /usr/bin, so `virt-manager` in a
+# terminal resolves here; launcher starts ride the desktop-entry override
+# (root/home/.local/share/applications/virt-manager.desktop), whose
+# absolute Exec pins this wrapper.
+#
+# No sudo: pure exec of the packaged script under the packaged
+# interpreter.
+
+set -euo pipefail
+
+REAL="/usr/bin/virt-manager"
+PY="/usr/bin/python3"
+
+if [[ ! -x "$REAL" || ! -x "$PY" ]]; then
+  echo "[x] $REAL or $PY missing -- run the dotfiles 000511 migration (libvirt virt-manager)" >&2
+  exit 1
+fi
+
+exec "$PY" "$REAL" "$@"

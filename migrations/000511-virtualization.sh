@@ -1,11 +1,23 @@
 # 000511-virtualization.sh -- libvirt + virt-manager + QEMU + network config
 # Installs: libvirt virt-manager qemu-full dnsmasq edk2-ovmf swtpm
 # Deploys: /etc/libvirt/networks/default.xml, /etc/profile.d/libvirt.sh
-# Links:    --
+# Links:    ~/.local/bin/virt-manager and ~/.local/bin/virt-install
+#           (interpreter-pin wrappers),
+#           ~/.local/share/applications/virt-manager.desktop (user override
+#           of the packaged desktop entry)
 # Enables:  libvirtd.service, virtlogd.service
 # Note: Adds $USER to the libvirt group (requires logout/login to take effect),
 #       configures the default NAT network with DNS forwarders, and adds UFW
-#       rules for the virbr0 bridge (only if UFW is enabled).
+#       rules for the virbr0 bridge (only if UFW is enabled). The launcher
+#       leg (2026-12-24, the 000309 chromium pattern): the packaged
+#       /usr/bin/virt-manager launches through `#!/usr/bin/env python3`,
+#       and the session PATH puts mise's PyGObject-less python ahead of the
+#       system one, so every launch died on `import gi` before a window
+#       opened; the wrappers pin /usr/bin/python3 and the desktop override
+#       pins the launcher Exec to the wrapper's absolute path. Both packaged
+#       binaries carry the env-python3 shebang: virt-manager (found first,
+#       2026-12-24) and virt-install (found the same day, second binary of
+#       the same package) -- the wrapper covers each.
 
 [[ -n "${_COMMON_LOADED:-}" ]] || source "$(dirname "${BASH_SOURCE[0]}")/_common.sh"
 
@@ -13,6 +25,20 @@ section "virtualization"
 
 install_pacman \
   libvirt virt-manager qemu-full dnsmasq edk2-ovmf swtpm
+
+# The launcher leg (2026-12-24, the 000309 chromium pattern): the packaged
+# /usr/bin/virt-manager launches through `#!/usr/bin/env python3`, and the
+# session PATH puts mise's python/latest ahead of the system python -- an
+# interpreter with no PyGObject (python-gobject is a system-python
+# package), so every launch, launcher and terminal alike, died on
+# `import gi` before any window opened. The wrapper execs the packaged
+# script under /usr/bin/python3; the same-ID desktop override pins the
+# launcher's Exec to the wrapper's absolute path, immune to session PATH
+# ordering.
+link_file "$DOTFILES_HOME/.local/bin/virt-manager" "$HOME/.local/bin/virt-manager"
+link_file "$DOTFILES_HOME/.local/bin/virt-install" "$HOME/.local/bin/virt-install"
+link_file "$DOTFILES_HOME/.local/share/applications/virt-manager.desktop" \
+  "$HOME/.local/share/applications/virt-manager.desktop"
 
 enable_system_service "libvirtd.service"
 enable_system_service "virtlogd.service"

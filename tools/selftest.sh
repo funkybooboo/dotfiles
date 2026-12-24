@@ -12,8 +12,9 @@
 # rulebook check fails on an empty table, a broken row, an expired
 # exemption, and passes on the real one; the lint gate fails on a
 # real shell syntax error, a real bad JSON file, a real non-ASCII
-# file, a real dangling link, and a real unguarded grep -c. Then the
-# unmodified gate passes green.
+# file, a real dangling link, a real unguarded grep -c, and a real
+# misplaced unit key (the OnFailure lesson). Then the unmodified
+# gate passes green.
 #
 # The lint section stages temporary bad files so the gate's
 # tracked-file scans see them; a trap removes them even when a step
@@ -82,11 +83,13 @@ cleanup() {
         tools/selftest-tmp-bad.sh \
         tools/selftest-tmp-trap.sh \
         selftest-tmp-bad.json \
-        selftest-tmp-bad.md >/dev/null 2>&1 || true
+        selftest-tmp-bad.md \
+        root/etc/systemd/system/selftest-tmp-bad.service >/dev/null 2>&1 || true
     rm -f "$REPO_ROOT/tools/selftest-tmp-bad.sh" \
         "$REPO_ROOT/tools/selftest-tmp-trap.sh" \
         "$REPO_ROOT/selftest-tmp-bad.json" \
-        "$REPO_ROOT/selftest-tmp-bad.md"
+        "$REPO_ROOT/selftest-tmp-bad.md" \
+        "$REPO_ROOT/root/etc/systemd/system/selftest-tmp-bad.service"
     rm -rf "$TMP"
 }
 trap cleanup EXIT
@@ -148,8 +151,18 @@ printf '{"a":\n' >selftest-tmp-bad.json
     printf 'bad [link](./selftest-nothing-here.md) and non-ascii: '
     printf 'caf\xc3\xa9\n'
 } >selftest-tmp-bad.md
+cat >root/etc/systemd/system/selftest-tmp-bad.service <<'EOF'
+[Unit]
+Description=selftest staged unit
+
+[Service]
+Type=oneshot
+ExecStart=/bin/true
+OnFailure=selftest-tmp-bad-alert.service
+EOF
 git add tools/selftest-tmp-bad.sh tools/selftest-tmp-trap.sh \
-    selftest-tmp-bad.json selftest-tmp-bad.md
+    selftest-tmp-bad.json selftest-tmp-bad.md \
+    root/etc/systemd/system/selftest-tmp-bad.service
 GATE_OUTPUT=$(tools/lint.sh 2>&1)
 if [ $? -eq 0 ]; then
     bad "lint gate: expected failure with staged violations, got green"
@@ -161,12 +174,14 @@ expect_line "grep-c trap" "grep -c without or-true: tools/selftest-tmp-trap.sh"
 expect_line "json" "json: selftest-tmp-bad.json"
 expect_line "ascii" "non-ascii: selftest-tmp-bad.md"
 expect_line "link" "doc link: selftest-tmp-bad.md -> selftest-nothing-here.md"
+expect_line "systemd unit" "unit: root/etc/systemd/system/selftest-tmp-bad.service"
 cleanup
 git -C "$REPO_ROOT" restore --staged \
     tools/selftest-tmp-bad.sh \
     tools/selftest-tmp-trap.sh \
     selftest-tmp-bad.json \
-    selftest-tmp-bad.md >/dev/null 2>&1 || true
+    selftest-tmp-bad.md \
+    root/etc/systemd/system/selftest-tmp-bad.service >/dev/null 2>&1 || true
 
 # 4. The unmodified gate passes clean and leaves no trace.
 step "clean pass"

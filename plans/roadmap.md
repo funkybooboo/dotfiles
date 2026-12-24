@@ -16,6 +16,9 @@ For how work flows from here:
 - **DEB-12's gate** -- the dedupe is live on this machine; the
   story closes done when the operator confirms the launcher
   lists OrcaSlicer and Neovim exactly once, both launching.
+- **DEB-14's gate** -- the virt-manager interpreter pin is live;
+  the story closes done when the operator clicks Virtual Machine
+  Manager in the launcher and the window opens.
 
 ## Next
 
