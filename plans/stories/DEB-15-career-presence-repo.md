@@ -14,9 +14,10 @@ converges to in one clone.
       initialized repos/ submodules, and no flat clones of resume,
       funkybooboo, or funkybooboo.github.io.
 - [ ] Given a pi session that triggers on a career topic, when the
-      career-presence skill loads, then it points at the repo's
-      docs/facts.md as the source of truth and still carries the
-      playwright/chromium mechanics and safety rails.
+      topic's docs are needed, then this repo carries the specifics
+      (facts, surfaces, safety rules) and the dotfiles
+      playwright-chromium skill stays generic -- browser mechanics
+      and the write seatbelt only.
 - [ ] Given a pushed change inside repos/<surface>, when the pin is
       refreshed and committed, then the parent repo records the
       published SHA.
