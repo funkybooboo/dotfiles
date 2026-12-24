@@ -9,4 +9,4 @@
 	url = https://github.com/funkybooboo/lazycsv.git
 [submodule "sources/USBGuardGUI"]
 	path = sources/USBGuardGUI
-	url = https://github.com/onyks-os/USBGuardGUI.git
+	url = https://github.com/funkybooboo/USBGuardGUI.git
