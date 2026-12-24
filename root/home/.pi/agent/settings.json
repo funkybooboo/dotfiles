@@ -11,5 +11,15 @@
   "extensionChangelogVersions": {
     "{\"source\":\"npm:pi-web-access\",\"scope\":\"user\"}": "0.48.0",
     "{\"source\":\"npm:pi-subagents\",\"scope\":\"user\"}": "0.91.0"
+  },
+  "subagents": {
+    "defaultModel": "ollama-cloud/glm-5.3-flash",
+    "defaultThinking": "medium",
+    "agentOverrides": {
+      "worker": { "thinking": "medium" },
+      "reviewer": { "model": "inherit" },
+      "evidence-auditor": { "model": "inherit" },
+      "oracle": { "model": "inherit" }
+    }
   }
 }
