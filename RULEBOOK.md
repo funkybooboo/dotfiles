@@ -33,7 +33,7 @@ real defect; add the row. The full method lives in
 | every shell file parses before it can land (migrations, tools, hooks) | tools/lint.sh (bash -n) | 487f0d6 |
 | every tracked JSON file is valid | tools/lint.sh | 8729d59 |
 | agent-written content is ASCII only (vendored math symbols and operator-authored glyphs allowlisted by path; accented Latin letters always kept as-is, and .po/.pot catalogs may carry typographic punctuation, per the live ascii-guard hook) | tools/lint.sh + root/home/.pi/agent/extensions/ascii-guard.ts (live sessions) | 77c4e43 (lint leg); 739a649 (exemption boundaries probed live, 14 cases) |
-| tracked units are systemd-analyze clean before deploy (the misplaced OnFailure that killed the alert leg) | tools/lint.sh | 6fe5df1 |
+| tracked units are systemd-analyze clean before deploy (the misplaced OnFailure that killed the alert leg) | tools/lint.sh | 6fe5df1; b02b794 (the check reborn: the self-test fires a staged misplaced key on every push -- the old pipe-to-if under pipefail swallowed every verify that flagged anything, born-red CI green 2026-12-24); ee8b538 (scoped to the unit under test: the runner's own closure warnings stay out) |
 | grep -c counts in error-exit contexts carry or-true (grep exits 1 on zero matches -- 000613 crashed on its own success) | tools/lint.sh (grep-c trap scan) | 673ef1e |
 | the docs agree with the migration tree: stated count matches disk, relative links resolve, migration numbers are unique | tools/lint.sh (docs-drift checks) | 6a001c0 |
 | every migration the docs reference exists (no phantoms), and every migration in the tree is documented | tools/lint.sh (docs-truth checks) | 6a001c0 |
