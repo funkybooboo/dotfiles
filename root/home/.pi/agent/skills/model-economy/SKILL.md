@@ -95,7 +95,10 @@ spawn says otherwise.
   small, so compact-then-switch is the cheapest way to open a grind.
 - **The money guard is the ambient signal.** When the footer reads
   LOW credits: compact earlier, delegate more, switch down sooner.
-  When the pool is dry, keep sessions minimal.
+  When the ollama pool is dry, the guard spills the session to
+  opencode-go/glm-5.3 and says so -- children should launch with
+  model opencode-go/glm-5.3 as well; the Go pool meters (rolling,
+  weekly, monthly) are percent-of-allowance, not dollars.
 - **Prefer children when the work can leave.** The parent's context
   is the expensive real estate; anything a child can finish without
   the conversation should finish in a child.

@@ -1,12 +1,15 @@
 /**
- * Money Guard Extension
+ * Money Guard Extension (dual pool)
  *
- * Makes ollama-cloud spend visible: at session start it reads the
- * account balance and recent burn from the usage API and injects one
- * compact line into context, plus a footer status. A month that would
- * run dry shows itself before it does.
+ * Makes BOTH subscription pools visible at session start: ollama
+ * dollars and OpenCode Go meters. When the ollama pool is dry and
+ * OpenCode Go's monthly meter still says ok, the session model spills
+ * to opencode-go/glm-5.3 automatically -- pi keeps working through the
+ * second tank instead of stalling.
  *
- * Storage: reads the key from ~/.pi/agent/auth.json (ollama-cloud).
+ * Storage: reads keys from ~/.pi/agent/auth.json (ollama-cloud,
+ * opencode-go). Endpoints: ollama /api/balance + /api/usage, and
+ * https://opencode.ai/inference/go/v1/usage.
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
@@ -23,12 +26,23 @@ interface UsageResponse {
   totals?: { usage_usd?: number };
 }
 
-const AUTH_FILE = path.join(os.homedir(), ".pi", "agent", "auth.json");
+interface GoMeter {
+  status?: string;
+  percent?: number;
+  resetsAt?: string;
+}
 
-function readKey(): string | null {
+interface GoUsageResponse {
+  usage?: { rolling?: GoMeter; weekly?: GoMeter; monthly?: GoMeter };
+}
+
+const AUTH_FILE = path.join(os.homedir(), ".pi", "agent", "auth.json");
+const GO_USAGE_URL = "https://opencode.ai/inference/go/v1/usage";
+
+function readKey(provider: string): string | null {
   try {
     const data = JSON.parse(fs.readFileSync(AUTH_FILE, "utf-8"));
-    const key = data?.["ollama-cloud"]?.key;
+    const key = data?.[provider]?.key;
     return typeof key === "string" && key.length > 0 ? key : null;
   } catch {
     return null;
@@ -52,46 +66,106 @@ function dayStamp(date: Date): string {
   return date.toISOString().split("T")[0];
 }
 
+interface Pools {
+  ollamaRemaining: number;
+  ollamaAllowance: number;
+  ollamaPeriodEnd: string;
+  burn7d: number;
+  goMonthly?: GoMeter;
+  goWeekly?: GoMeter;
+}
+
+async function readPools(): Promise<Pools | null> {
+  const ollamaKey = readKey("ollama-cloud");
+  if (!ollamaKey) return null;
+
+  const [balance, usage] = await Promise.all([
+    fetchJson<BalanceResponse>("https://ollama.com/api/balance", ollamaKey),
+    fetchJson<UsageResponse>("https://ollama.com/api/usage?range=7d", ollamaKey),
+  ]);
+  if (!balance) return null;
+
+  const goKey = readKey("opencode-go");
+  const goUsage = goKey
+    ? await fetchJson<GoUsageResponse>(GO_USAGE_URL, goKey)
+    : null;
+
+  return {
+    ollamaRemaining:
+      (balance.included?.balance_usd ?? 0) + (balance.purchased?.balance_usd ?? 0),
+    ollamaAllowance: balance.included?.allowance_usd ?? 0,
+    ollamaPeriodEnd: balance.included?.period?.until ?? "",
+    burn7d: usage?.totals?.usage_usd ?? 0,
+    goMonthly: goUsage?.usage?.monthly,
+    goWeekly: goUsage?.usage?.weekly,
+  };
+}
+
 export default function (pi: ExtensionAPI) {
+  let cached: Pools | null = null;
+
+  // Spill early: if the default ollama model's pool is dry and the Go
+  // monthly meter is ok, move the session to opencode-go before the
+  // first request pays for a 429. An explicitly chosen provider is
+  // never overridden.
+  pi.on("session_start", async (_event, ctx) => {
+    cached = await readPools();
+    if (!cached) return;
+
+    if ((ctx.model?.provider ?? "") !== "ollama-cloud" || cached.ollamaRemaining > 0) return;
+    if (cached.goMonthly?.status !== "ok") return;
+
+    const model = ctx.modelRegistry?.find("opencode-go", "glm-5.3");
+    if (!model) return;
+    const ok = await pi.setModel(model);
+    if (!ok) return;
+    pi.setThinkingLevel("high");
+    if (ctx.hasUI) {
+      ctx.ui.notify("Ollama pool dry: session moved to opencode-go/glm-5.3", "warning");
+    }
+  });
+
   pi.on("before_agent_start", async (_event, ctx) => {
-    const key = readKey();
-    if (!key) return;
-
-    const [balance, usage] = await Promise.all([
-      fetchJson<BalanceResponse>("https://ollama.com/api/balance", key),
-      fetchJson<UsageResponse>("https://ollama.com/api/usage?range=7d", key),
-    ]);
-    if (!balance) return; // offline or auth changed: stay silent, cost nothing
-
-    const remaining =
-      (balance.included?.balance_usd ?? 0) + (balance.purchased?.balance_usd ?? 0);
-    const allowance = balance.included?.allowance_usd ?? 0;
-    const burn7d = usage?.totals?.usage_usd ?? 0;
-    const dailyBurn = burn7d / 7;
+    if (!cached) {
+      cached = await readPools();
+    }
+    if (!cached) return; // offline or auth changed: stay silent, cost nothing
 
     const lines: string[] = [
-      `Ollama credits: $${remaining.toFixed(2)} of $${allowance.toFixed(0)} remaining this period (reset ${dayStamp(new Date(balance.included?.period?.until ?? Date.now()))}).`,
+      `Ollama credits: $${cached.ollamaRemaining.toFixed(2)} of $${cached.ollamaAllowance.toFixed(0)} remaining this period (reset ${dayStamp(new Date(cached.ollamaPeriodEnd || Date.now()))}).`,
     ];
+    const dailyBurn = cached.burn7d / 7;
     if (dailyBurn > 0) {
       lines.push(
-        `Recent burn: $${burn7d.toFixed(2)} over 7 days (~$${dailyBurn.toFixed(2)}/day); at this rate the remaining credits last ~${Math.max(0, Math.ceil(remaining / dailyBurn))} day(s).`
+        `Recent burn: $${cached.burn7d.toFixed(2)} over 7 days (~$${dailyBurn.toFixed(2)}/day); at this rate the remaining credits last ~${Math.max(0, Math.ceil(cached.ollamaRemaining / dailyBurn))} day(s).`
       );
-      const periodEnd = new Date(balance.included?.period?.until ?? Date.now());
-      const daysLeft = Math.max(0, Math.ceil((periodEnd.getTime() - Date.now()) / 86400000));
-      if (daysLeft > 0 && dailyBurn * daysLeft > remaining) {
-        lines.push(
-          `Projection: the current rate runs the pool dry BEFORE the period ends (${daysLeft} day(s) left) -- compact early, delegate heavy reads to cheap children, keep contexts small.`
-        );
-      }
     } else {
       lines.push("Recent burn: none in the last 7 days.");
     }
-    if (remaining <= 0) {
-      lines.push("The pool is DRY: keep sessions minimal until the reset, or use a different provider.");
+    if (cached.goMonthly) {
+      const pct = cached.goMonthly.percent ?? 0;
+      const reset = cached.goMonthly.resetsAt
+        ? dayStamp(new Date(cached.goMonthly.resetsAt))
+        : "unknown";
+      lines.push(
+        `OpenCode Go: monthly ${pct}% used (resets ${reset}), status ${cached.goMonthly.status ?? "?"}.`
+      );
+    }
+    if (cached.ollamaRemaining <= 0) {
+      if (cached.goMonthly?.status === "ok") {
+        lines.push(
+          "Ollama pool DRY: this session runs on opencode-go/glm-5.3 -- launch children with model opencode-go/glm-5.3 as well."
+        );
+      } else {
+        lines.push(
+          "Both pools tight or dry: keep sessions minimal until a meter resets."
+        );
+      }
     }
 
-    const lowMark = remaining <= 5 ? "LOW " : "";
-    const footer = `${lowMark}credits $${remaining.toFixed(2)}/${allowance.toFixed(0)} | burn ~$${dailyBurn.toFixed(2)}/day`;
+    const lowMark = cached.ollamaRemaining <= 5 ? "LOW " : "";
+    const goPct = cached.goMonthly ? ` | oc-go ${cached.goMonthly.percent ?? "?"}%/mo` : "";
+    const footer = `${lowMark}credits $${cached.ollamaRemaining.toFixed(2)}/${cached.ollamaAllowance.toFixed(0)} | burn ~$${dailyBurn.toFixed(2)}/day${goPct}`;
     if (ctx.hasUI) {
       ctx.ui.setStatus("money-guard", ctx.ui.theme.fg("dim", footer));
     }
