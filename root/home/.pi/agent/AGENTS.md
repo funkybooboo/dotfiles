@@ -49,6 +49,24 @@
 - Use specialized tools over raw shell; verify tool outputs before
   proceeding.
 
+## Delegation
+
+- Decide whether to delegate before you read any code.
+- Broad searches (where something is handled, every caller of a function): launch a `scout`.
+- A change that touches more than three files: launch a `worker` with the goal; don't read those files first.
+- Independent parts: one subagent each, launched in parallel.
+- A quick lookup in one file or a one-line edit: do it yourself.
+- Don't redo a subagent's work to check it; read only the lines its report cites.
+- Children default to the cheap flash tier; judgment roles (reviewer, oracle) run the session model. Pass a stronger `model` on a launch when a task needs it.
+- You keep the decisions and write the final answer.
+
+## Cost discipline
+
+- A session's cost is its context re-sent every turn; keep it small.
+- Call compact_session at a clean subtask boundary when the context is large and real work remains; never to tidy up at session end.
+- Fetched pages land whole in context; read them as slices (offsets, findText), not as one dump.
+- The money guard reports remaining credits at session start; a runaway session should be compacted or restarted, not ridden.
+
 ## Best practices
 
 - Measure before optimizing; make it work -> make it right -> make it
