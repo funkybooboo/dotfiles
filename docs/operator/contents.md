@@ -119,6 +119,10 @@ complete inventory, grouped by what they are for:
 - `calendar-tui` -- launches calcure (000500)
 - `chromium` -- the ungoogled-chromium wrapper that restores flags-file
   handling (000309)
+- `virt-manager` -- the interpreter-pin wrapper: the packaged script's
+  env-python3 shebang resolved to mise's PyGObject-less python and
+  died on `import gi` before any window; execs it under
+  /usr/bin/python3 (000511)
 - `gg` -- generate commit messages / branch names from the git diff
 - `ladybird-dev` -- ladybird build helper: incremental install from the
   ~/Projects/ladybird dev tree, `update` = ff-only master roll + rebuild,
