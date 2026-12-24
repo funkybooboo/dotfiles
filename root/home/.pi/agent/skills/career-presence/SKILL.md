@@ -1,15 +1,13 @@
 ---
 name: career-presence
 description: >
-  Edit and keep in sync the operator's five job-advertising surfaces: the
-  LinkedIn profile (nate-stott1), the portfolio site natestott.net
-  (funkybooboo.github.io), the GitHub profile README (funkybooboo), and the
-  Awesome-CV resume repo. Facts-first: canonical titles, dates, projects,
-  and metrics live in references/facts.md; a change updates the facts, then
-  propagates to every surface that carries them. Triggers: linkedin, resume,
-  portfolio, my website, blog post, cover letter, github profile, headline,
-  about section, featured projects, experience section, job hunt, recruiter,
-  sync my sites, career presence.
+  Edit and sync the operator's career surfaces from one source of
+  truth: LinkedIn (nate-stott1), portfolio natestott.net, GitHub
+  profile README (funkybooboo), Awesome-CV. Canonical facts live in
+  references/facts.md; a change updates the facts, then propagates
+  outward. Triggers: LinkedIn, resume, portfolio, cover letter,
+  headline, blog post, recruiter, featured projects, job hunt,
+  sync my sites.
 ---
 
 # Career presence: the five surfaces

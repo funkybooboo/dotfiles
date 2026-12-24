@@ -1,10 +1,10 @@
 ---
 name: ascii-convert
 description: >
-  Tools for normalizing text files to ASCII characters. Use when cleaning up code files
-  with smart quotes, em dashes, accented characters, or emojis. Triggers: ASCII conversion,
-  normalize quotes, remove emojis, fix encoding, transliterate characters, clean text files,
-  smart quotes, curly quotes, non-ASCII characters, tree characters, box drawing.
+  Normalize text files to ASCII: smart quotes, em dashes, accented
+  characters, emoji, box drawing. Triggers: ascii conversion, clean
+  up smart quotes, remove emoji, fix encoding, transliterate
+  characters, non-ASCII cleanup, ascii-guard violations.
 ---
 
 # ASCII Convert Skill

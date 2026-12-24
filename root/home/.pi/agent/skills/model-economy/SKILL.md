@@ -1,16 +1,11 @@
 ---
 name: model-economy
 description: >
-  How to pick the right mechanism for a stretch of work in this pi
-  setup: do it in the parent, switch the session's model tier with
-  switch_model, delegate to a subagent, or compact first with
-  compact_session. Grounds every choice in the real costs: a model
-  switch re-sends the context uncached once, a subagent is a fresh
-  session whose reads never touch the parent, compaction trades a
-  summarization pass for a lighter context. Triggers: deciding
-  between switch_model and subagents, planning a long mechanical
-  grind, a long read-heavy stretch, when to compact, tier rates and
-  break-evens, cost of each mechanism.
+  Pick the right mechanism for a stretch of work, each priced in real
+  costs: do it in the parent, switch_model tiers, a subagent child,
+  set_thinking, or compact_session first. Triggers: switch_model vs
+  subagents, long mechanical grind, long read stretch, when to
+  compact, tier rates and break-evens.
 ---
 
 # Model economy

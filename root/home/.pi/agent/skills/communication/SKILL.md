@@ -1,19 +1,13 @@
 ---
 name: communication
 description: >
-  Shapes every message this agent produces for a human reader: plans, status,
-  blockers, evidence, failure reports, handoffs, PR titles and bodies, review
-  comments, tickets, escalations, decision records, commit messages, code
-  comments, error and log text, test names. Covers agent-to-user reporting,
-  messages written for colleagues on the user's behalf, and third-party
-  outbound text. Owns the craft of the message, not the substance of the
-  work: code review substance defers to craft, test quality to
-  craft/references/testing.md. Triggers: drafting prose, status update, progress
-  report, blocked, escalation, bad news, handoff, PR description, commit
-  message, review comment, issue or bug report, changelog, ADR, code comment,
-  error message, log message, test name, saying no, apology. Not for
-  one-word acknowledgements, bare code blocks, or replies under about two
-  lines whose shape is already obvious.
+  The craft of every message a human reads: plans, status, handoffs,
+  PR titles and bodies, commits, review comments, tickets, escalations,
+  decision records, error and log text, test names, changelogs.
+  Owns how a message reads, not
+  the work's substance. Triggers: prose over about two lines for a
+  human, status or blocker updates, bad news, saying no, PR or commit
+  text, review replies. Not for one-line replies or bare code.
 ---
 
 # Communication

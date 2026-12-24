@@ -64,9 +64,8 @@ export default function (pi: ExtensionAPI) {
       "Every switch re-sends the whole context once uncached -- only worth it for real stretches.",
     promptSnippet: "Switch the session's model tier when a stretch justifies it",
     promptGuidelines: [
-      "Use switch_model for real stretches, not single turns: drop to workhorse when a long grind of small mechanical steps lies ahead and flagship judgment would sit idle; drop to reader when the next stretch is mostly reading large material into context.",
-      "Prefer a subagent over switch_model when the work is a bounded task a child can complete and report; switch_model is for when the work IS the conversation.",
-      "Return to judgment with switch_model when decisions, design, or delicate prose return to the conversation.",
+      "Use switch_model for real stretches, not single turns: workhorse for a long mechanical grind with flagship judgment idle; reader for a read-heavy stretch; code-specialist for hard focused code.",
+      "Prefer a subagent when a bounded child can finish the task; switch_model when the work IS the conversation. Return to judgment when decisions return.",
     ],
     parameters: Type.Object({
       to: StringEnum(["judgment", "workhorse", "reader", "code-specialist", "nano"] as const),
@@ -163,8 +162,8 @@ export default function (pi: ExtensionAPI) {
       "mechanical stretches (where a model switch cannot break even), raise it for tricky ones.",
     promptSnippet: "Adjust the session's thinking level with set_thinking",
     promptGuidelines: [
-      "Use set_thinking for stretches too short to pay a model switch: drop to medium or low for a few mechanical turns on the judgment model, then restore high when reasoning matters again.",
-      "Do not use set_thinking at session end or for single trivial turns; the level is clamped to what the current model supports.",
+      "Use set_thinking for stretches too short to pay a model switch: medium or low for a few mechanical turns on judgment; restore high when reasoning returns.",
+      "Not at session end or for single trivial turns; the level is clamped to what the model supports.",
     ],
     parameters: Type.Object({
       level: StringEnum(["off", "minimal", "low", "medium", "high", "xhigh", "max"] as const),

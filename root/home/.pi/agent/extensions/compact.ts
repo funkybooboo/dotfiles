@@ -25,13 +25,12 @@ export default function (pi: ExtensionAPI) {
     name: "compact_session",
     label: "Compact Session",
     description:
-      "Compact the session now, summarizing older context into a structured summary. " +
-      "The timing is the model's call: use it at a clean subtask boundary when the context " +
-      "is large and real work remains. Not for tidying up at session end.",
+      "Compact the session now into a structured summary. Timing is the model's call: " +
+      "clean subtask boundary, large context, real work remaining. Not for tidying up.",
     promptSnippet: "Compact the session at a smart moment with compact_session",
     promptGuidelines: [
-      "Use compact_session when a subtask has just completed, the context is large, and substantial work remains -- the structured summary keeps the session cheap to continue.",
-      "Do not use compact_session at the end of a session or between tiny tasks; it costs a fresh summarization pass for no savings.",
+      "Use compact_session when a subtask just closed, the context is large, and real work remains.",
+      "Not at session end or between tiny tasks; the summarization pass costs more than it saves.",
     ],
     parameters: Type.Object({
       instructions: Type.Optional(

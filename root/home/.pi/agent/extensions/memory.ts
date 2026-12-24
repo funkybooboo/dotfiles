@@ -53,7 +53,8 @@ export default function (pi: ExtensionAPI) {
     promptGuidelines: [
       "Use remember when the user shares a preference, decision, or fact worth retaining across sessions.",
       "Use tags to categorize memories for easier recall later.",
-      "Keep memories concise and distilled (under ~1500 chars): facts, traps, preferences, decisions, one-line outcomes with commit hashes. Do not store session narratives, test counts, or verification logs -- that detail belongs in commit messages and project docs.",
+      "Keep memories distilled (under ~1500 chars): facts, traps, decisions, outcomes with commit refs -- never session narratives, test
+  counts, or verification logs; that detail lives in commits and docs.",
     ],
     parameters: Type.Object({
       text: Type.String({
