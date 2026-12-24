@@ -6,10 +6,20 @@ blocked-device decision from a notification is as good as the
 centered panel -- so the GUI can own the whole USB surface by merit
 and the custom QML panel can retire.
 
-**Status**: planned -- the design issue is up:
-https://github.com/onyks-os/USBGuardGUI/issues/86 (posted as funkybooboo,
-2026-12-18). Implementation waits on the maintainer's read, exactly
-as their CONTRIBUTING prescribes: feedback before code.
+**Status**: in flight -- the maintainer endorsed the opt-in notification-button
+design (issue #86, 2026-12-23) and PR #93 carries it
+(notify-offer-permanent, DCO-signed, fork-pinned). The live-drive verdict
+on the decision surface landed 2026-12-24: the notification path works
+end to end on the real daemon, but a notification is structurally unfit
+as THE decision surface -- it lives at the mercy of the notification
+daemon, and with notifications muted the prompt silently vanishes
+(observed live, device left blocked with no prompt). The refined goal,
+now the operator's stated target: USBGuardGUI behaves as OpenSnitch's
+sibling -- resident tray icon, its OWN popup window when a decision is
+needed, tray click opens the GUI. Next step is design-first: an upstream
+issue proposing the owned decision popup, reusing the same limits (HID,
+locked, identity guard) and the same action path. The QML panel (000619)
+keeps the decision role until that popup ships and wins the drive.
 
 ## Acceptance criteria
 
