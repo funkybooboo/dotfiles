@@ -82,10 +82,17 @@ fi
 # --- icons + GSettings schema, copied from the pinned checkout ----------------
 # cargo install installs only the binary; the data/ files come from the
 # same pinned source, so an audited pin move refreshes them too.
-_icon_dir="$HOME/.local/share/icons/hicolor/scalable/apps"
-mkdir -p "$_icon_dir"
-for _f in "$DOTFILES_SOURCES/USBGuardGUI/data/icons/hicolor/scalable/apps/"*.svg; do
-  [[ -f "$_f" ]] && cp "$_f" "$_icon_dir/" && ok "icon: $(basename "$_f")"
+# BOTH dirs: the tray's StatusNotifierItem advertises the SYMBOLIC icon
+# by name (tray.rs icon_name), so the symbolic must exist user-side or
+# the theme lookup misses it. Observed live 2026-12-24 during the DEB-9
+# drive: symbolic missing -> generic placeholder in the tray even with
+# the 0.4.0 IconPixmap fallback populated on the bus.
+for _sub in scalable symbolic; do
+  _icon_dir="$HOME/.local/share/icons/hicolor/$_sub/apps"
+  mkdir -p "$_icon_dir"
+  for _f in "$DOTFILES_SOURCES/USBGuardGUI/data/icons/hicolor/$_sub/apps/"*.svg; do
+    [[ -f "$_f" ]] && cp "$_f" "$_icon_dir/" && ok "icon[$_sub]: $(basename "$_f")"
+  done
 done
 
 _schema_dir="$HOME/.local/share/glib-2.0/schemas"
