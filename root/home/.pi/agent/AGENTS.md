@@ -16,10 +16,13 @@
 - Clean, self-documenting, maintainable code; clarity over cleverness;
   single-responsibility functions; meaningful names.
 - Understand before changing; follow existing project conventions.
-- ASCII only in all agent-written content (files, docs, commits, shell
-  commands). Enforced by the ascii-guard hook, which blocks the call and
-  names the replacements; if a file genuinely needs non-ASCII, ask the
-  user to add it manually.
+- ASCII in agent-written content (files, docs, commits, shell commands),
+  with two exemptions for i18n work: accented Latin letters are always
+  kept as-is (mangling names or translated words is a correctness bug),
+  and gettext catalogs (*.po, *.pot) may also carry typographic
+  punctuation (guillemets, curly quotes, dashes, ellipsis). Enforced by
+  the ascii-guard hook, which blocks the call and names the replacements;
+  anything else non-ASCII still needs the user to add it manually.
 
 ## Security and safety
 
