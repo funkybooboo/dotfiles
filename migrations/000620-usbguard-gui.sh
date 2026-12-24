@@ -95,6 +95,19 @@ for _sub in scalable symbolic; do
   done
 done
 
+# The tray's IconName is the SYMBOLIC icon, which GNOME and KDE recolor
+# through their themes. quickshell (this machine's shell) renders it RAW,
+# so upstream's #222222 ink is invisible on the dark bar. Lighten the
+# DEPLOYED copy to the gray a recoloring theme would have produced
+# (#bebebe). Idempotent: a pin-move re-copy restores the pristine file
+# and this re-lightens it. Verified live 2026-12-24: #222222 invisible,
+# #bebebe renders. (Upstream context: onyks-os/USBGuardGUI issue #86.)
+_icon_symbolic="$HOME/.local/share/icons/hicolor/symbolic/apps/io.github.onyks_os.UsbguardGui-symbolic.svg"
+if [[ -f "$_icon_symbolic" ]]; then
+  sed -i 's/fill="#222222"/fill="#bebebe"/' "$_icon_symbolic" \
+    && ok "symbolic ink lightened for the dark bar"
+fi
+
 _schema_dir="$HOME/.local/share/glib-2.0/schemas"
 mkdir -p "$_schema_dir"
 for _f in "$DOTFILES_SOURCES/USBGuardGUI/data/"*.gschema.xml; do
