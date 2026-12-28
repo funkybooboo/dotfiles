@@ -5,7 +5,7 @@
 #                  ~/.local/share/applications/librewolf.desktop (written file)
 # Enables:         --
 # GPG verifies:    yes (LibreWolf Maintainers <gpg@librewolf.net>,
-#                  primary 662E3CDD6FE329002D0CA5BB4039DD82B12EF16)
+#                  primary 662E3CDD6FE329002D0CA5BB40339DD82B12EF16)
 # sha256 verifies: yes (against upstream-published .sha256sum sidecar)
 #
 # Source: codeberg.org/librewolf/bsys6 releases (bsys6 release download
@@ -68,7 +68,7 @@ LW_ARCH="x86_64"   # only x86_64 profiled here (workstation). arm64 exists upstr
 # gained NEW signing SUBKEYS in 2026-04 (EDDSA 0x915585A1C36690B1 et al) --
 # a stale copy of the primary without those subkeys fails --verify with
 # "No public key", so the import helper refreshes even when already present.
-LW_GPG_KEY="662E3CDD6FE329002D0CA5BB4039DD82B12EF16"
+LW_GPG_KEY="662E3CDD6FE329002D0CA5BB40339DD82B12EF16"
 LW_GPG_KEYSERVER="hkps://keys.openpgp.org"
 
 LW_PREFIX="/opt/librewolf"
