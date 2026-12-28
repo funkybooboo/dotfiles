@@ -19,13 +19,6 @@
             proton-pass-cli losslesscut cliamp lazyjournal lazysql
             calcure mermaid-cli bitwarden-cli pi-coding-agent vscode
             exercism codecrafters-cli opencode herdr
-            # devenv: the nix-based dev environment manager (000241).
-            # nix tier by nature: it is a nix-world tool, and the
-            # flake pin locks its version (rolls with the 000600 pin
-            # pass). Serves the homelab repo's devenv adoption (OPS-76)
-            # and the house template's devenv-first v2: tools and tasks
-            # hash-locked, no install-time resolution from PyPI.
-            devenv
             # aide: the file integrity baseline (fleet lockdown block).
             # Not in Arch's official repos (AUR-only, excluded by policy),
             # so nix is the first tier that can serve it.
@@ -71,6 +64,29 @@
             # espanso-wayland 2.4.0, but AUR is excluded by policy, which leaves
             # nix as the first tier able to provide it.
             espanso-wayland;
+          # devenv: the nix-based dev environment manager (000241).
+          # nix tier by nature: it is a nix-world tool, and the
+          # flake pin locks its version (rolls with the 000600 pin
+          # pass). Serves the homelab repo's devenv adoption (OPS-76)
+          # and the house template's devenv-first v2: tools and tasks
+          # hash-locked, no install-time resolution from PyPI.
+          #
+          # Override to drop when nixpkgs issue #606560 closes:
+          # nixpkgs PR #605333 switched the nix components to libgit2
+          # 2.0, which removed git_status_foreach_ext, and devenv
+          # 2.4.0's pinned cachix/nix 2.35 fork still calls it -- so
+          # devenv (and with it 000600's `nix profile upgrade --all`)
+          # stopped building against the new pin. Point only the
+          # fork's libgit2 back at the 1.9 series (pkgs.libgit2, the
+          # default, still on 1.9.7); everything else in the profile
+          # keeps whatever libgit2 it asks for.
+          devenv = (pkgs.devenv.override {
+            nixVersions = pkgs.nixVersions // {
+              nixComponents_git = pkgs.nixVersions.nixComponents_git.overrideScope (_: _: {
+                libgit2 = pkgs.libgit2;
+              });
+            };
+          });
             # rebar3 from the beam27 set: OTP 27's rebar3, for building
             # erlang_ls (mason's 1.1.0 predates OTP 29's hard deprecations
             # -- its dep tree simply does not compile on OTP 29; the built
