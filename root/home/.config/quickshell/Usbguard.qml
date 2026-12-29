@@ -7,14 +7,15 @@ import QtQuick
 //
 // Division of labor: usbguard-prompt.service owns the `usbguard
 // watch --exec` process, and its handler script (root/home/.local/bin/
-// usbguard-prompt) parses the event env and calls
-// `quickshell ipc call usbguard show '<json>'` for a blocked insert.
-// This singleton holds the decision queue; UsbguardPrompt.qml is the
-// centered panel the operator decides on; the decided command runs
-// through the guard Process below. Passive banners (allowed inserts,
-// removals) stay in the notification layer via the handler's
-// notify-send -- only the DECISION moved out of it, because a toast
-// crams three buttons into a corner and clips them.
+// usbguard-prompt) parses the event env and routes a blocked insert
+// to the spool + `qs ipc call usbguard drain` below. This singleton
+// holds the decision queue; UsbguardPrompt.qml is the centered panel
+// the operator decides on; the decided command runs through the
+// guard Process below. (2026-12-29) The handler's allowed-insert and
+// removal banners are gone: a rule-governed device was already
+// decided, so replugging a dock no longer pops a dozen "allowed"
+// notifications -- the only popups left are this panel, its dead-shell
+// toast fallback, and the operator's own decision confirmations.
 //
 // Posture: default-deny is untouched. decide("keep") runs no command;
 // an empty queue closes the panel; a failed allow shows a critical

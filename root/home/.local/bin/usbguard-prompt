@@ -27,12 +27,15 @@
 # device's identity (name, vendor:product, serial) so allowing is
 # read, not reflexed -- no vendor-wide shortcuts, by design.
 #
-# Noise rules: boot-time Present events (one per already-connected
-# device) and attribute-churn Update events are silent. Inserts,
-# removals, and the decision confirmations are the only popups.
-# Banners (allowed inserts, removals) ride the notification layer;
-# the DECISION rides the panel. Retires usbguard-notifier (000611);
-# the `usb` fish function stays as the CLI fallback.
+# Noise rules: the ONLY popup is for an undecided device -- a
+# blocked insert rides the panel (or the dead-shell toast). Boot-time
+# Present events (one per already-connected device), attribute-churn
+# Update events, allowed inserts (a permanent rule already decided
+# them -- a dock replug re-enumerates a dozen of these at once), and
+# removals are all silent. The decision confirmations (allowed /
+# failed, from a button the operator just clicked) stay, as does
+# the blocked-insert toast fallback. Retires usbguard-notifier
+# (000611); the `usb` fish function stays as the CLI fallback.
 
 # No -e: the flow is a user decision, and a failed subcommand must
 # not abort the handler mid-decision. Every decision command's
@@ -130,15 +133,19 @@ case "$signal" in
           esac
         else
           # A device inserted and auto-allowed by an existing rule.
-          # Passive banner, normal urgency, auto-expires.
-          notify --urgency=normal "USB device allowed: $name" "id $vpid"
+          # That rule IS the decision -- the operator already decided
+          # it, permanently or for the session -- so there is nothing
+          # left to surface. Silent by design (2026-12-29): the old
+          # banner here made every dock replug pop a dozen
+          # "USB device allowed" notifications for pre-decided
+          # devices.
+          exit 0
         fi
         ;;
-      Remove)
-        # Knowing what left is part of the boundary's story too.
-        notify --urgency=normal "USB device removed: $name" "id $vpid"
-        ;;
-      Present|Update)
+      Remove|Present|Update)
+        # Removals join the silent set (2026-12-29): a device that
+        # left was, by definition, already decided (its rule allowed
+        # it), and unplugging a dock removes a dozen devices at once.
         # Present: the boot/login enumeration flood, one event per
         # already-connected device -- silence is the only livable
         # choice. Update: writable-attribute churn, not a decision.
