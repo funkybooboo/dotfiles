@@ -13,6 +13,13 @@ For how work flows from here:
 
 ## Now
 
+- **DEB-16's build** -- the pi harness rides out dry meters: the
+  money-guard extension reroutes subagent launches off a dry ollama
+  pool at tool_call (opencode-go, else the local ollama coder), and
+  compact_session queues a follow-up so compaction continues the
+  task instead of halting it. The reroute policy is pure logic,
+  tested with node --test.
+
 - **DEB-15's gate** -- career-presence (the private repo) is up with
   its README and the surface docs, the dotfiles skill is generic
   (playwright-chromium), and setup.sh converges a fresh machine into
@@ -36,19 +43,6 @@ For how work flows from here:
   ([ADR-001](./adrs/001-ipv4-preference-permanent.md)), not a
   rollback candidate. A story then; an
   [open question](./open-questions.md) now.
-
-- **The USBGuardGUI fork arc** -- [DEB-9](stories/DEB-9-usbguard-gui-fork.md):
-  upgrade the onyks-os GUI's notification flow (action choices,
-  options as settings) on a funkybooboo fork pinned like the other
-  sources/* projects, PR upstream through their design-first process
-  (issue -> DCO commits -> make verify), and once the upgraded flow
-  is driven live and LIKED, retire the custom QML panel (000619's
-  legs) -- the GUI becomes the whole surface again, by merit this
-  time. Eyes open: notifications fire only while the GUI runs, so
-  this arc re-opens the resident/tray question tonight's shape
-  closed; the fork's design conversation should treat a livable
-  resident mode as first-class. Scheduled by the operator naming the
-  story; starts at the operator's word.
 
 - **The native-app sandboxing arc (parked, documented)** -- the
   fleet-lockdown gap that remains after DEB-10: native GUI apps run

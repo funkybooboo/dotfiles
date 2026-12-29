@@ -1,21 +1,33 @@
 /**
- * Money Guard Extension (dual pool)
+ * Money Guard Extension (dual pool + subagent rerouting)
  *
  * Makes BOTH subscription pools visible at session start: ollama
- * dollars and OpenCode Go meters. When the ollama pool is dry and
- * OpenCode Go's monthly meter still says ok, the session model spills
- * to opencode-go/glm-5.3 automatically -- pi keeps working through the
- * second tank instead of stalling.
+ * dollars and OpenCode Go meters. When the ollama pool is dry and a
+ * Go key exists, the session model spills to opencode-go/glm-5.3
+ * automatically -- the Go meter's "rate-limited" is soft (observed
+ * serving at 100% used), a dry ollama pool is a hard 429, so the
+ * session is strictly better off on the soft tier.
+ *
+ * Children get the same guarantee at the launch boundary: the
+ * subagent tools fire tool_call before execution, and this guard
+ * rewrites any launch riding the dry ollama pool (explicitly or by
+ * the unset default) to the same tier the session spilled to -- or,
+ * with every cloud pool out, to the local ollama coder. An agent
+ * that delegates must never die on a meter (DEB-16). The policy
+ * lives in ./lib/pool-tier.mjs, tested without pi.
  *
  * Storage: reads keys from ~/.pi/agent/auth.json (ollama-cloud,
- * opencode-go). Endpoints: ollama /api/balance + /api/usage, and
- * https://opencode.ai/inference/go/v1/usage.
+ * opencode-go). Endpoints: ollama /api/balance + /api/usage,
+ * https://opencode.ai/inference/go/v1/usage, and the local ollama
+ * daemon's /api/tags for the fallback tier's inventory.
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
+import { isToolCallEventType } from "@earendil-works/pi-coding-agent";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import * as os from "node:os";
+import { resolveChildrenTier, rerouteSubagentInput } from "./lib/pool-tier.mjs";
 
 interface BalanceResponse {
   included?: { balance_usd?: number; allowance_usd?: number; period?: { until?: string } };
@@ -36,8 +48,13 @@ interface GoUsageResponse {
   usage?: { rolling?: GoMeter; weekly?: GoMeter; monthly?: GoMeter };
 }
 
+interface TagsResponse {
+  models?: Array<{ name?: string }>;
+}
+
 const AUTH_FILE = path.join(os.homedir(), ".pi", "agent", "auth.json");
 const GO_USAGE_URL = "https://opencode.ai/inference/go/v1/usage";
+const LOCAL_TAGS_URL = "http://localhost:11434/api/tags";
 
 function readKey(provider: string): string | null {
   try {
@@ -49,12 +66,10 @@ function readKey(provider: string): string | null {
   }
 }
 
-async function fetchJson<T>(url: string, key: string): Promise<T | null> {
+async function fetchJson<T>(url: string, key: string | null): Promise<T | null> {
   try {
-    const res = await fetch(url, {
-      headers: { Authorization: "Bearer " + key },
-      signal: AbortSignal.timeout(8000),
-    });
+    const headers = key ? { Authorization: "Bearer " + key } : undefined;
+    const res = await fetch(url, { headers, signal: AbortSignal.timeout(8000) });
     if (!res.ok) return null;
     return (await res.json()) as T;
   } catch {
@@ -72,16 +87,18 @@ interface Pools {
   ollamaPeriodEnd: string;
   burn7d: number;
   goMonthly?: GoMeter;
-  goWeekly?: GoMeter;
+  goKey: boolean;
+  localModels: string[] | null;
 }
 
 async function readPools(): Promise<Pools | null> {
   const ollamaKey = readKey("ollama-cloud");
   if (!ollamaKey) return null;
 
-  const [balance, usage] = await Promise.all([
+  const [balance, usage, localTags] = await Promise.all([
     fetchJson<BalanceResponse>("https://ollama.com/api/balance", ollamaKey),
     fetchJson<UsageResponse>("https://ollama.com/api/usage?range=7d", ollamaKey),
+    fetchJson<TagsResponse>(LOCAL_TAGS_URL, null),
   ]);
   if (!balance) return null;
 
@@ -97,23 +114,29 @@ async function readPools(): Promise<Pools | null> {
     ollamaPeriodEnd: balance.included?.period?.until ?? "",
     burn7d: usage?.totals?.usage_usd ?? 0,
     goMonthly: goUsage?.usage?.monthly,
-    goWeekly: goUsage?.usage?.weekly,
+    goKey,
+    localModels: localTags?.models?.map((m) => m.name ?? "").filter(Boolean) ?? null,
   };
 }
 
 export default function (pi: ExtensionAPI) {
   let cached: Pools | null = null;
 
-  // Spill early: if the default ollama model's pool is dry and the Go
-  // monthly meter is ok, move the session to opencode-go before the
-  // first request pays for a 429. An explicitly chosen provider is
-  // never overridden.
+  const ollamaDry = (pools: Pools) => pools.ollamaRemaining <= 0;
+
+  // Spill early: if the default ollama model's pool is dry, move the
+  // session to opencode-go before the first request pays for a 429.
+  // The go key existing is the gate, not the meter's status: "rate-
+  // limited" is soft (observed serving at 100% used, 2026-12-28),
+  // while a dry ollama pool is a hard 429 -- the session is strictly
+  // better off on the soft tier. An explicitly chosen non-ollama
+  // provider is never overridden.
   pi.on("session_start", async (_event, ctx) => {
     cached = await readPools();
     if (!cached) return;
 
-    if ((ctx.model?.provider ?? "") !== "ollama-cloud" || cached.ollamaRemaining > 0) return;
-    if (cached.goMonthly?.status !== "ok") return;
+    if ((ctx.model?.provider ?? "") !== "ollama-cloud" || !ollamaDry(cached)) return;
+    if (!cached.goKey) return;
 
     const model = ctx.modelRegistry?.find("opencode-go", "glm-5.3");
     if (!model) return;
@@ -121,7 +144,48 @@ export default function (pi: ExtensionAPI) {
     if (!ok) return;
     pi.setThinkingLevel("high");
     if (ctx.hasUI) {
-      ctx.ui.notify("Ollama pool dry: session moved to opencode-go/glm-5.3", "warning");
+      const meter = cached.goMonthly?.status ?? "unknown";
+      ctx.ui.notify(
+        `Ollama pool dry: session moved to opencode-go/glm-5.3 (go meter: ${meter})`,
+        "warning"
+      );
+    }
+  });
+
+  // Children never die on the dry pool: the subagent tools' launches
+  // are rewritten at tool_call, before execution. Covers the single
+  // and batch forms of both `subagent` (agent-issued) and
+  // `subagent_launch` (workflow-issued) -- and background children,
+  // whose detached runner loads this extension fresh.
+  pi.on("tool_call", async (event, ctx) => {
+    if (
+      !isToolCallEventType("subagent", event)
+      && !isToolCallEventType("subagent_launch", event)
+    ) {
+      return;
+    }
+    if (!cached) {
+      cached = await readPools();
+    }
+    if (!cached || !ollamaDry(cached)) return;
+
+    const tier = resolveChildrenTier({
+      ollamaDry: true,
+      goKey: cached.goKey,
+      localModels: cached.localModels,
+    });
+    if (!tier) return;
+
+    const rerouted = rerouteSubagentInput(
+      event.input as { model?: string; tasks?: Array<{ model?: string }> },
+      tier,
+      true
+    );
+    if (rerouted > 0 && ctx.hasUI) {
+      ctx.ui.notify(
+        `money-guard: ${rerouted} child launch(es) rerouted to ${tier} (ollama pool dry)`,
+        "warning"
+      );
     }
   });
 
@@ -151,10 +215,15 @@ export default function (pi: ExtensionAPI) {
         `OpenCode Go: monthly ${pct}% used (resets ${reset}), status ${cached.goMonthly.status ?? "?"}.`
       );
     }
-    if (cached.ollamaRemaining <= 0) {
-      if (cached.goMonthly?.status === "ok") {
+    if (ollamaDry(cached)) {
+      const tier = resolveChildrenTier({
+        ollamaDry: true,
+        goKey: cached.goKey,
+        localModels: cached.localModels,
+      });
+      if (tier) {
         lines.push(
-          "Ollama pool DRY: this session runs on opencode-go/glm-5.3 -- launch children with model opencode-go/glm-5.3 as well."
+          `Ollama pool DRY: this session runs on opencode-go/glm-5.3, and child launches are rerouted to ${tier} automatically.`
         );
       } else {
         lines.push(
