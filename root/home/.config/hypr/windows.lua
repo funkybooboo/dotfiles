@@ -78,6 +78,16 @@ hl.window_rule({
 hl.window_rule({ name = "pavucontrol",    match = { class = "^(pavucontrol)$" },     float = true, center = true })
 hl.window_rule({ name = "blueman-manager",match = { class = "^(blueman-manager)$" }, float = true, center = true })
 
+-- USBGuardGUI's decision popup: floating + centered, OpenSnitch-style.
+-- Matched by title, so the fork's manager window keeps normal tiling; the
+-- popup's title is set by src/ui/popup.rs and is stable.
+hl.window_rule({
+    name   = "usbguard-decision-popup",
+    match  = { title = "^(USB device needs a decision)$" },
+    float  = true,
+    center = true,
+})
+
 -- Apps launched via hypr-float-launch keybinds/waybar icons that don't run
 -- inside ghostty (so they don't get the hypr-float-<pid> title marker).
 -- Float them at creation by initial_class so there's no tile-then-float flash.
