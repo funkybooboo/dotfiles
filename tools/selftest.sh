@@ -13,8 +13,9 @@
 # exemption, and passes on the real one; the lint gate fails on a
 # real shell syntax error, a real bad JSON file, a real non-ASCII
 # file, a real dangling link, a real unguarded grep -c, and a real
-# misplaced unit key (the OnFailure lesson). Then the unmodified
-# gate passes green.
+# misplaced unit key (the OnFailure lesson); the link guards refuse
+# to link a path onto itself (the extensions/lib trap, 2026-12-29).
+# Then the unmodified gate passes green.
 #
 # The lint section stages temporary bad files so the gate's
 # tracked-file scans see them; a trap removes them even when a step
@@ -183,7 +184,39 @@ git -C "$REPO_ROOT" restore --staged \
     selftest-tmp-bad.md \
     root/etc/systemd/system/selftest-tmp-bad.service >/dev/null 2>&1 || true
 
-# 4. The unmodified gate passes clean and leaves no trace.
+# 4. link guards: _common.sh refuses to link a path onto itself.
+# The 2026-12-29 defect: a hand dir-symlink inside a link_tree'd
+# destination (the live extensions/lib) made link_tree's dest paths
+# resolve back into the repo, and link_file's identical-content
+# branch replaced the tracked source file with a symlink to its own
+# path -- pi's next start read it as a broken extension. The staged
+# script is the defect's exact shape; it passes only when the source
+# file survives link_tree AND link_dir on itself is a no-op.
+step "link guards"
+mkdir -p "$TMP"   # section 3's cleanup removed it
+cat >"$TMP/link-repro.sh" <<'EOF'
+#!/usr/bin/env bash
+set -euo pipefail
+source "$1/migrations/_common.sh"
+src="$(mktemp -d)"
+dest="$(mktemp -d)"
+mkdir -p "$src/nested"
+printf 'tracked content\n' >"$src/nested/real.conf"
+mkdir -p "$dest"
+ln -sfn "$src/nested" "$dest/nested"
+link_tree "$src" "$dest"
+[[ -f "$src/nested/real.conf" && ! -L "$src/nested/real.conf" ]]
+grep -q 'tracked content' "$src/nested/real.conf"
+grep -q 'tracked content' "$dest/nested/real.conf"
+link_dir "$src/nested" "$src/nested"
+[[ -d "$src/nested" && ! -L "$src/nested" ]]
+grep -q 'tracked content' "$src/nested/real.conf"
+rm -rf "$src" "$dest"
+EOF
+expect_pass "link_tree/link_dir leave the source intact through a dir symlink" \
+    bash "$TMP/link-repro.sh" "$REPO_ROOT"
+
+# 5. The unmodified gate passes clean and leaves no trace.
 step "clean pass"
 expect_pass "full gate on the unmodified repo" tools/lint.sh
 if git -C "$REPO_ROOT" status --porcelain | grep -q selftest-tmp; then

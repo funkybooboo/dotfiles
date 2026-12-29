@@ -813,6 +813,21 @@ themselves were deleted -- git history owns them.
     reshaped into per-app setup migrations plus direct acts, and the
     reshape caught the evidence (two of three nix builds did not work
     here) before it ever landed.
+11. **Never a link onto itself: link_file and link_dir refuse a dest
+    that resolves back to the source.** A hand-made dir symlink
+    inside a link_tree'd destination (the live
+    ~/.pi/agent/extensions/lib, 2026-12-29) makes every link_tree
+    dest path resolve straight into the repo -- link_file's
+    identical-content branch then rm'd the tracked source file and
+    left a symlink pointing at its own path, which pi's next start
+    read as a broken extension. The helpers now treat a dest that
+    IS the source as already linked and skip (and link_tree's walk
+    variable is function-local, so a caller's own $src survives the
+    call). The sanctioned dir-as-unit link is link_dir in a
+    migration; a hand dir symlink inside a link_tree'd tree remains
+    legal but inert -- its files ride the dir link, link_tree skips
+    what resolves home. The proof reruns from tools/selftest.sh
+    section 4, the defect's exact shape.
 
 The rule ledger -- every rule this repo has learned, with its enforcer
 and its proof commit -- lives in [RULEBOOK.md](../../RULEBOOK.md) at

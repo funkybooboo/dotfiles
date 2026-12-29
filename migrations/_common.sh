@@ -551,12 +551,35 @@ disable_system_service() {
 # SYMLINK HELPERS (HOME tree)
 # =============================================================================
 
+# _dest_is_src <dest> <src>
+#   True when dest already resolves to src itself. A hand-made dir
+#   symlink inside a link_tree'd destination (the live
+#   ~/.pi/agent/extensions/lib, 2026-12-29) makes every link_tree dest
+#   path resolve straight back into the repo: without this check
+#   link_file's identical-content branch rm'd the tracked source file
+#   and left a symlink pointing at its own path, which pi's next start
+#   read as a broken extension. Linking a path onto itself is never a
+#   change -- it is always destruction.
+_dest_is_src() {
+  local dest_real src_real
+  dest_real="$(realpath -e -- "$1" 2>/dev/null)" || dest_real=""
+  src_real="$(realpath -e -- "$2" 2>/dev/null)" || src_real=""
+  [[ -n "$dest_real" && "$dest_real" == "$src_real" ]]
+}
+
 # _resolve_conflict <dest> <src>
 #   Backup-only conflict resolution before linking src -> dest.
 #   Returns 0 to proceed with linking, 1 to skip (already correct).
 _resolve_conflict() {
   local dest="$1"
   local src="$2"
+
+  # A dest that IS the source (dest resolves through parent dir
+  # symlinks back to src) is already as linked as it can get -- and
+  # the branches below would destroy the tracked file to "link" it.
+  if _dest_is_src "$dest" "$src"; then
+    return 1
+  fi
 
   # Already a symlink?
   if [[ -L "$dest" ]]; then
@@ -606,6 +629,7 @@ link_tree() {
   local dest_root="$2"
   shift 2
   local exclude_dirs=("$@")
+  local src
   local find_args=(find "$src_root" -type f)
   for dir in "${exclude_dirs[@]}"; do
     find_args+=(-not -path "$src_root/$dir/*")
@@ -635,6 +659,13 @@ link_tree() {
 link_dir() {
   local src="$1"
   local dest="$2"
+
+  # A dest that IS the source would be backed up out of the repo and
+  # replaced with a self-link -- the same trap _dest_is_src guards
+  # link_file against, at dir scale.
+  if _dest_is_src "$dest" "$src"; then
+    return
+  fi
   if [[ -L "$dest" ]]; then
     if [[ "$(readlink "$dest")" == "$src" ]]; then
       return
