@@ -10,3 +10,4 @@
 [submodule "sources/USBGuardGUI"]
 	path = sources/USBGuardGUI
 	url = https://github.com/funkybooboo/USBGuardGUI.git
+	branch = opensnitch

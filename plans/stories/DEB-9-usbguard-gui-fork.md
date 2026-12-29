@@ -1,50 +1,67 @@
-# DEB-9: USBGuardGUI fork -- notifications worth making decisions on
+# DEB-9: USBGuardGUI fork -- decisions owned by the application
 
-As the operator, I want the onyks-os USBGuardGUI's notification flow
-upgraded (on a funkybooboo fork, offered back upstream) until a
-blocked-device decision from a notification is as good as the
-centered panel -- so the GUI can own the whole USB surface by merit
-and the custom QML panel can retire.
+As the operator, I want the onyks-os USBGuardGUI carrying my fork's
+OpenSnitch-parity flow -- an owned popup window as the one decision
+surface, no notification-daemon dependency -- until a blocked-device
+decision is as good as the centered panel, so the GUI can own the
+whole USB surface by merit and the custom QML panel can retire.
 
-**Status**: in flight -- the maintainer endorsed the opt-in notification-button
-design (issue #86, 2026-12-23) and PR #93 carries it
-(notify-offer-permanent, DCO-signed, fork-pinned). The live-drive verdict
-on the decision surface landed 2026-12-24: the notification path works
-end to end on the real daemon, but a notification is structurally unfit
-as THE decision surface -- it lives at the mercy of the notification
-daemon, and with notifications muted the prompt silently vanishes
-(observed live, device left blocked with no prompt). The refined goal,
-now the operator's stated target: USBGuardGUI behaves as OpenSnitch's
-sibling -- resident tray icon, its OWN popup window when a decision is
-needed, tray click opens the GUI. Next step is design-first: an upstream
-issue proposing the owned decision popup, reusing the same limits (HID,
-locked, identity guard) and the same action path. The QML panel (000619)
-keeps the decision role until that popup ships and wins the drive.
+**Status**: the fork is the delivery path. Upstream said no twice:
+the roadmap lists blocking popups among ideas deliberately not
+adopted, and #94 (2026-12-25) declined the owned popup again with
+real grounds (focus steal by a stray Enter, GNOME Wayland reach)
+while counter-proposing a tray NeedsAttention state. The operator
+disagreed -- a signal the host can decline to render is not a
+decision surface; OpenSnitch's model, the reference all along, owns
+its dialog -- and said so on the record (the 2026-12-28 comment on
+#94). The tray counter-proposal was declined too: OpenSnitch has no
+such leg, and parity is the goal.
+
+The fork's layout (000622): funkybooboo/USBGuardGUI, `main` a
+strict mirror of upstream (setup.sh 10a), all work on the
+`opensnitch` branch, the sources/USBGuardGUI pin audit-gated as
+000620 set it. `usbguard-fork-drift` is the standing report before
+any pull. The fork's direction is explicit in its FORK.md, written
+for the record before the code: the popup becomes the ONLY insert
+decision surface, the notification decision path is REMOVED
+(decisions never live in the notification daemon), and prompts
+fire only for UNDECIDED devices -- rule-governed replugs stay
+silent, the 000619 noise doctrine now the fork's.
 
 ## Acceptance criteria
 
-- [ ] Given the design-first rule, when work starts, then an upstream
-      issue lands FIRST proposing the design (action choices on the
-      insert notification, notification options as GSettings, a
-      livable resident mode as a first-class topic) -- after reading
-      their CONTRIBUTING.md and AI_POLICY.md and following both.
-- [ ] Given a maintainer-endorsed design, when the fork carries the
-      work, then sources/USBGuardGUI points at the funkybooboo fork
-      (the 99/lazymusic/lazycsv pattern), the pin still never moves
-      unaudited (10b exemption holds), and every commit carries the
-      DCO Signed-off-by their project requires.
-- [ ] Given the fork's build, when it is driven daily, then `make
-      verify` (their gate) passes on every commit and the pin's
-      rebuild rides the 000540 stamp pattern.
-- [ ] Given the upgraded notification flow, when it is driven live
-      and LIKED (the operator's verdict, not the code's), then the
-      custom QML panel's legs (000619) retire via a supersede
-      migration -- the GUI owns decisions and management, no seam.
-- [ ] Given the work is done, when the PR is ready, then it goes
-      upstream with the design conversation linked, and the
-      submodule pin follows wherever the operator decides (fork
-      until merged, upstream tag after).
+- [ ] Given the fork carries the work, when a commit lands on
+      `opensnitch`, then it passes their `make verify` gate and the
+      DCO sign-off, and the pin moves only after audit -- the
+      v0.2.1 to popup-shipped range audited in ONE deliberate move.
+- [ ] Given an unauthorized insert, when no existing rule already
+      decides the device, then the fork's OWN popup window is the
+      decision surface: device details (name, vendor:product,
+      serial, port, interfaces), Allow for this session / Allow
+      permanently, Block implicit -- nothing applied until
+      answered, an ignored popup changes nothing.
+- [ ] Given a device an existing rule already decides, when it
+      replugs, then NOTHING prompts -- the dock replug stays
+      silent.
+- [ ] Given the notification decision path, when the popup ships,
+      then it is REMOVED -- no notification buttons, no
+      notify-inserted / notify-offer-permanent keys; the
+      notification daemon is never a decision surface. (Plain
+      informational notices, if any survive review, are not
+      decisions.)
+- [ ] Given the safety architecture, when the popup asks, then it
+      carries the inherited limits: HID-declaring devices meet the
+      confirmation, a locked session holds the popup until unlock,
+      the recycled-id guard applies to late answers, polkit as
+      today.
+- [ ] Given the fork is driven daily, when the operator LIKES the
+      popup (the live verdict, not the code's), then the QML
+      panel's legs (000619) retire via a supersede migration -- the
+      GUI owns decisions and management, no seam.
+- [ ] Given the work is done, when the fork is public and stable,
+      then the offer stands upstream as a courtesy, odds
+      acknowledged low -- anything in it is theirs under MIT.
 
-Out of scope: nothing on this machine changes until the live-drive
-verdict -- the panel keeps the decision role for as long as the
-operator prefers it.
+Out of scope: nothing on this machine changes until the popup ships
+and wins the live drive -- the panel keeps the decision role, the
+installed binary keeps its 000620 pin.

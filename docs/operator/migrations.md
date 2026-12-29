@@ -26,7 +26,7 @@ running Podman container images.
 
 ## Migrations
 
-183 migrations grouped by concern; every one is listed under its range below.
+184 migrations grouped by concern; every one is listed under its range below.
 `ls migrations/` for the raw list. The notes are the doc of record: a
 migration that is not listed here does not exist as far as the docs are
 concerned, and `tools/lint.sh` enforces exactly that (count, phantom
@@ -40,7 +40,7 @@ references, coverage).
 | `000300`-`000330` | Desktop, Hyprland, browsers, media |
 | `000400`-`000420` | System services |
 | `000500`-`000594` | Applications |
-| `000600`-`000621` | Roll-forward, self-healing, fleet lockdown, repo hooks, apps the tier ladder routes to nix |
+| `000600`-`000622` | Roll-forward, self-healing, fleet lockdown, repo hooks, apps the tier ladder routes to nix |
 
 `sudo` is a preflight prerequisite (not installed by a migration).
 
@@ -437,7 +437,7 @@ themselves were deleted -- git history owns them.
   the 3D plate RENDERS an imported model -- launching clean is not
   the gate, the nix era taught that
 
-### Roll-forward, self-healing, fleet lockdown, repo hooks, nix-tier apps (`000600`-`000621`)
+### Roll-forward, self-healing, fleet lockdown, repo hooks, nix-tier apps (`000600`-`000622`)
 
 - `000600` rollforward -- runtime roll-forward (runtimes + caches only):
   pacman system upgrade (the roll-forward policy home -- install_pacman only
@@ -701,6 +701,22 @@ themselves were deleted -- git history owns them.
   signal channel, not a boundary. Gate: the sec cves row, the
   armed timer, and a hand-run of the script printing counts and
   sending nothing when no CRITICAL is present
+- `000622` usbguard-fork -- the USBGuardGUI fork's drift gate
+  (DEB-9): upstream declined the owned decision popup (#94,
+  2026-12-25) and the operator disagreed -- the decision surface
+  must be owned by the application, the OpenSnitch model -- so the
+  fork is the delivery path (main mirrors upstream via 10a, all
+  work on the `opensnitch` branch, the pin audit-gated as 000620
+  set it). ~/.local/bin/usbguard-fork-drift is the standing report
+  before any pull: mirror, upstream-ahead (with the
+  both-sides-changed conflict-risk files), and pin lag (deliberate
+  until the popup ships and wins the live drive; then one audited
+  pin move lands both). The fork's direction is explicit in its
+  FORK.md: the popup becomes the ONLY insert decision surface, the
+  notification decision path is removed, and prompts fire only for
+  undecided devices -- the 000619 noise doctrine, now the fork's.
+  Gate: the drift report's ok lines and any named pin lag,
+  identical on a second run.
 - `orca-slicer` -- RETIRED to the flatpak (2026-12-23, the move-back
   the render test forced): the flatpak-to-nix move's gate was
   "launches clean" -- and it did, but launching is not rendering, and

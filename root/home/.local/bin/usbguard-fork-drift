@@ -1,0 +1,97 @@
+#!/usr/bin/env bash
+# usbguard-fork-drift -- the USBGuardGUI fork's standing drift
+# report (DEB-9, migration 000622).
+#
+# The fork's layout: `main` is a strict mirror of upstream
+# (setup.sh 10a `gh repo sync` keeps it there); ALL fork work lives
+# on the `opensnitch` branch. dotfiles consumes the fork through the
+# audit-pinned sources/USBGuardGUI submodule (000620; the 10b
+# exemption holds -- the pin moves only after audit).
+#
+# Three checks, advisory only, network-tolerant (a failed fetch
+# degrades to the last-fetched refs, stated plainly):
+#
+#   1. mirror:   fork main == upstream main
+#   2. upstream: commits in upstream/main not in opensnitch, plus
+#                the files BOTH sides changed (merge-conflict risk)
+#   3. pin:      the submodule HEAD (what 000620 builds) vs the
+#                opensnitch tip (what the fork carries)
+#
+# Usage: usbguard-fork-drift [repo]   (default: the dotfiles
+# submodule). Exit 0 no drift, 1 drift found, 2 no checkout. Never
+# a hard failure: the report informs the pull, it does not gate it.
+
+set -u
+
+repo="${1:-$HOME/dotfiles/sources/USBGuardGUI}"
+# -e, not -d: a submodule's .git is a FILE (the gitdir pointer),
+# not a directory.
+if ! [[ -e "$repo/.git" ]]; then
+  echo "usbguard-fork-drift: no checkout at $repo" >&2
+  exit 2
+fi
+
+g() { git -C "$repo" "$@"; }
+
+# timeout wraps the GIT call directly -- it cannot exec the g()
+# shell function, which reads as "offline" and silently degrades
+# every report (observed live 2026-12-28).
+_err=""
+for _remote in origin upstream; do
+  if ! _err=$(timeout 60 git -C "$repo" fetch --quiet "$_remote" 2>&1); then
+    echo "note: fetch of $_remote failed -- reporting against the last-fetched refs"
+    [[ -n "$_err" ]] && echo "  why: $_err"
+  fi
+done
+
+ref() { g rev-parse --verify --quiet "$1^{commit}"; }
+
+drift=0
+
+# --- 1. the mirror ------------------------------------------------------------
+fork_main=$(ref origin/main) || { echo "DRIFT: no origin/main ref -- fetch once"; exit 1; }
+up_main=$(ref upstream/main) || { echo "DRIFT: no upstream/main ref -- fetch once"; exit 1; }
+if [[ "$fork_main" != "$up_main" ]]; then
+  echo "DRIFT: fork main is $(g rev-list --count origin/main..upstream/main) commit(s) behind upstream"
+  echo "  fix: gh repo sync funkybooboo/USBGuardGUI (or setup.sh 10a)"
+  drift=1
+else
+  echo "ok: fork main mirrors upstream main"
+fi
+
+# --- 2. upstream vs the integration branch -----------------------------------
+tip=$(ref origin/opensnitch) || { echo "DRIFT: no origin/opensnitch ref -- push the branch"; exit 1; }
+ahead=$(g rev-list --count origin/opensnitch..upstream/main)
+if (( ahead > 0 )); then
+  echo "DRIFT: upstream/main is $ahead commit(s) ahead of opensnitch -- merge when ready"
+  echo "  fix: git merge upstream/main (on opensnitch, after auditing the log)"
+  both=$(comm -12 \
+    <(g diff --name-only origin/opensnitch...upstream/main | sort -u) \
+    <(g diff --name-only upstream/main...origin/opensnitch | sort -u))
+  if [[ -n "$both" ]]; then
+    echo "  conflict-risk (changed on both sides):"
+    while IFS= read -r f; do [[ -n "$f" ]] && echo "    $f"; done <<<"$both"
+  fi
+  drift=1
+else
+  echo "ok: opensnitch carries all of upstream"
+fi
+
+# --- 3. the pin vs the branch tip ---------------------------------------------
+# Pin lag is DELIBERATE while the pin waits for an audited move
+# (000620's discipline): information, not drift.
+if ! pin=$(ref HEAD); then
+  echo "usbguard-fork-drift: detached HEAD unreadable in $repo" >&2
+  exit 2
+fi
+if [[ "$pin" != "$tip" ]]; then
+  echo "PIN: the dotfiles pin is $(g rev-list --count HEAD..origin/opensnitch) commit(s) behind the opensnitch tip"
+  echo "  this lag is deliberate (audit-gated); move: audit the range, bump sources/USBGuardGUI in dotfiles; 000620 rebuilds"
+else
+  echo "ok: the dotfiles pin is the opensnitch tip"
+fi
+
+if (( drift )); then
+  exit 1
+fi
+exit 0
