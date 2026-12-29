@@ -40,3 +40,4 @@ real defect; add the row. The full method lives in
 | a check that finds nothing fails, never passes -- the vacuous ledger pass ran for days | tools/rulebook.sh check (empty-table guard) | 3460a78 |
 | the runtime is locked: every tool the guards invoke comes from devenv.nix, never the machine | tools/lib.sh re-exec under the pinned bash + CI on the locked runtime | 70ef013 (the profile builds from cache and the guard tasks run green through it) |
 | every guard's proof is rerunnable from one command | tools/selftest.sh via the guard tasks + CI | 58735b6 (20 checks, all green, no trace left) |
+| link helpers never link a path onto itself: a dest that resolves back to the source (a hand dir-symlink inside a link_tree'd tree) is skipped, not backed up and self-linked | migrations/_common.sh _dest_is_src guard in _resolve_conflict + link_dir, fired by tools/selftest.sh section 4 (the staged 2026-12-29 extensions/lib shape) | 2294d44 |
