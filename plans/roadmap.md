@@ -13,13 +13,6 @@ For how work flows from here:
 
 ## Now
 
-- **DEB-16's build** -- the pi harness rides out dry meters: the
-  money-guard extension reroutes subagent launches off a dry ollama
-  pool at tool_call (opencode-go, else the local ollama coder), and
-  compact_session queues a follow-up so compaction continues the
-  task instead of halting it. The reroute policy is pure logic,
-  tested with node --test.
-
 - **DEB-15's gate** -- career-presence (the private repo) is up with
   its README and the surface docs, the dotfiles skill is generic
   (playwright-chromium), and setup.sh converges a fresh machine into
