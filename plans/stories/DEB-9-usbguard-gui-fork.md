@@ -38,8 +38,21 @@ silent, the 000619 noise doctrine now the fork's.
       decides the device, then the fork's OWN popup window is the
       decision surface: device details (name, vendor:product,
       serial, port, interfaces), Allow for this session / Allow
-      permanently, Block implicit -- nothing applied until
-      answered, an ignored popup changes nothing.
+      permanently / Block for this session, no preselected button
+      (a stray Enter never decides), inline confirmation of the
+      operator's own decision -- nothing applied until answered, an
+      ignored popup changes nothing.
+- [ ] Given a dismissed popup, when devices still wait, then the
+      tray menu offers a 'Decide pending (N)' line that summons
+      the popup -- a path to the surface, never a substitute
+      signal.
+- [ ] Given the live drive, when the popup is compared against the
+      panel, then the comparison is fair on friction: the audited
+      pin move also installs the project's convenience polkit rule
+      for passwordless decisions by this user. The panel decides
+      passwordless via wheel IPC; a popup that costs a password
+      per decision loses before its design is judged. The
+      tradeoff is the operator's accepted risk.
 - [ ] Given a device an existing rule already decides, when it
       replugs, then NOTHING prompts -- the dock replug stays
       silent.
