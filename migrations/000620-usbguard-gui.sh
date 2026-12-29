@@ -1,57 +1,59 @@
-# 000620-usbguard-gui.sh -- USBGuardGUI as the on-demand manager (DEB-8)
+# 000620-usbguard-gui.sh -- USBGuardGUI: THE decision surface (DEB-9 v1)
 # Installs: usbguard-gui BUILT FROM PINNED SOURCE (the git submodule
-#            sources/USBGuardGUI at tag v0.2.1, 9cbfd215 -- audited:
-#            zero process spawns, zero network code, zero unsafe, no
-#            HTTP-client crate, dev-only build.rs; the pin moves ONLY
-#            after commit audit, which is why setup.sh's 10b roll
-#            EXEMPTS it) via mise cargo, the 000540 pattern:
-#            `cargo install --path . --locked --root ~/.local`
-#            (stamp-based rebuild on pin moves)
+#            sources/USBGuardGUI at the fork's opensnitch tip -- the
+#            v1 pin move, 2026-12-28: fork 9034aab, audited as this
+#            project's own nine commits on a clean upstream base,
+#            the ONE move the drift gate waited for; setup.sh's 10b
+#            roll still EXEMPTS the pin) via mise cargo, the 000540
+#            pattern: `cargo install --path . --locked --root
+#            ~/.local` (stamp-based rebuild on pin moves)
 # Deploys:  ~/.local/share/icons/hicolor/.../io.github.onyks_os.UsbguardGui*.svg
-#            and the compiled GSettings schema, both copied from the
-#            pinned checkout so a pin move refreshes them with the
-#            rebuild
+#            (the symbolic's ink lightened for the dark bar) and the
+#            compiled GSettings schema, both copied from the pinned
+#            checkout so a pin move refreshes them with the rebuild
 # Links:    ~/.local/share/applications/io.github.onyks_os.UsbguardGui.desktop
-#           (the manager window, launched on demand from the launcher)
-#           plus the RESTORED decision legs of 000619 (see below)
+#           (the manager window, launched on demand)
+#           ~/.config/autostart/io.github.onyks_os.UsbguardGui.desktop
+#           (RESIDENT: --background at login, so the popup exists
+#           before the first insert. Byte-identical to the app's own
+#           autostart entry, src/ui/autostart.rs, so the preferences
+#           toggle and this file can never drift apart -- toggling
+#           OFF in preferences removes only the link)
 # Enables:  usbguard-dbus.service (SYSTEM unit, sudo -- the one new
-#            root daemon; the manager window's only path to the
-#            daemon)
-#           usbguard-prompt.service (user unit -- RESTORED: the
-#            quickshell centered panel is the decision surface again)
-# Disables: usbguard-gui.service -- the GUI is NOT a tray daemon. The
-#            operator drove both shapes live and chose the split: our
-#            panel owns the insert decision, the GUI owns management
-#            (device list, policy editor) as a window opened on
-#            demand. Its insert announcements are off for the same
-#            reason (notify-inserted=false): two decision surfaces
-#            would double-pop every insert.
-# Note:    polkit stays at the password-per-change DEFAULT -- the
-#            project's convenience rule ships as documentation only
-#            and is deliberately NOT installed; hyprpolkitagent (in
-#            the session) answers the manager window's prompts. The
-#            panel's own decisions ride the wheel IPC as ever
-#            (000608/000611), passwordless.
-# Note:    the retired-then-restored 000619 legs: DEB-8 first retired
-#            them (commit dd163ac), the live comparison changed the
-#            operator's mind within the hour, and this migration's
-#            final shape restores them verbatim from 4537c8f. The
-#            lesson is on the record: adopt for the management
-#            surface, keep what the operator has already approved
-#            for decisions.
-# Gate:     usbguard-gui --diagnose reports connected; the manager
-#            window (launcher -> USBGuardGUI) lists devices and
-#            edits policy through the polkit prompt; a blocked insert
-#            opens the quickshell PANEL; and the full production
-#            decision -- the Nano's permanent rule removed by hand,
-#            replug lands blocked, the panel opens, "Allow
-#            permanently" writes the rule back.
+#            root daemon; the popup's dispatch rides the same
+#            polkit-checked path as the manager window)
+# Disables: usbguard-gui.service (the old tray-daemon shape, dead)
+#           and usbguard-prompt.service -- the retired QML panel;
+#           000619 sweeps the panel legs before this migration runs
+# Note:    the decision surface is the fork's OWN popup: undecorated
+#           and floating (the Hyprland windowrule, windows.lua),
+#           three explicit choices plus Not now, no preselected
+#           default, HID confirmation, hold-until-unlock, and prompts
+#           only for UNDECIDED devices -- a rule-governed replug
+#           stays silent. The fork REMOVED the notification decision
+#           path: there is no notify-inserted key to turn off, and
+#           no migration ever needs to again.
+# Note:    polkit: the fork ships a passwordless rule
+#           (root/etc/polkit-1/rules.d/70-usbguard-gui.rules --
+#           local active wheel, mutations YES). The operator's
+#           explicit OpenSnitch-parity directive, on the record in
+#           DEB-9: the retired panel already decided passwordlessly
+#           via wheel IPC (000608/000611), so the blast radius does
+#           not grow. Migrations never run privileged: hand-install
+#           once with `sudo cp ~/dotfiles/root/etc/polkit-1/rules.d/
+#           70-usbguard-gui.rules /etc/polkit-1/rules.d/` -- without
+#           it the popup still works, but every decision costs a
+#           hyprpolkitagent password.
+# Gate:     usbguard-gui --diagnose reports connected; an undecided
+#           insert presents the floating popup and a click closes
+#           it; a rule-governed replug is silent; the popup survives
+#           a reboot (the autostart entry, resident).
 
 [[ -n "${_COMMON_LOADED:-}" ]] || source "$(dirname "${BASH_SOURCE[0]}")/_common.sh"
 
 section "usbguard-gui"
 
-# --- the system dbus bridge (sudo; the manager's only path to the daemon) ----
+# --- the system dbus bridge (sudo; every GUI path to the daemon) -------------
 enable_system_service "usbguard-dbus.service"
 
 # --- build from the pinned source (the 000540 pattern) -----------------------
@@ -121,48 +123,25 @@ else
   _add_warning "glib-compile-schemas missing; the GUI falls back to defaults"
 fi
 
-# --- the GUI never announces inserts: the panel owns the decision -------------
-# notify-inserted defaults to true upstream, which would double-pop
-# against the quickshell panel on every blocked insert. Off, idempotent;
-# absent gsettings/glib is non-fatal (the setting lives in the GUI's
-# own preferences window as the manual fallback).
-if command -v gsettings &>/dev/null \
-   && gsettings get io.github.onyks_os.UsbguardGui notify-inserted 2>/dev/null | grep -q false; then
-  skip "notify-inserted (already false)"
-elif command -v gsettings &>/dev/null \
-   && gsettings set io.github.onyks_os.UsbguardGui notify-inserted false; then
-  ok "GSettings: notify-inserted=false (the panel owns insert decisions)"
-else
-  _add_warning "could not set notify-inserted=false; GUI announcements may double-pop"
-fi
-
-# --- the manager window: launcher entry, on demand, NO autostart --------------
+# --- the manager window: launcher entry, on demand ---------------------------
 link_file "$DOTFILES_HOME/.local/share/applications/io.github.onyks_os.UsbguardGui.desktop" \
   "$HOME/.local/share/applications/io.github.onyks_os.UsbguardGui.desktop"
 if command -v update-desktop-database &>/dev/null; then
   update-desktop-database "$HOME/.local/share/applications" 2>/dev/null || true
 fi
 
-# The autostart leg of DEB-8's first shape: retired with it. If an
-# earlier run enabled it, this disables it; the unit file is gone from
-# the repo, and the stale live link (if any) is swept.
+# --- resident at login: the popup must exist before the first insert --------
+# Byte-identical to the app's own entry (src/ui/autostart.rs): if the
+# preferences toggle ever rewrites it, the content cannot drift. The
+# entry starts the GUI hidden (--background); the resident popup, tray
+# and manager all come up with the session.
+link_file "$DOTFILES_HOME/.config/autostart/io.github.onyks_os.UsbguardGui.desktop" \
+  "$HOME/.config/autostart/io.github.onyks_os.UsbguardGui.desktop"
+
+# --- the shapes this migration buries ----------------------------------------
+# The old tray-daemon unit shape (DEB-8's first attempt): dead. The
+# quickshell panel (000619) is swept by its own superseded shape.
 disable_user_service "usbguard-gui.service"
 unlink_stale "$HOME/.config/systemd/user/usbguard-gui.service"
-
-# --- the RESTORED decision legs (000619, verbatim from 4537c8f) ---------------
-# usbguard watch --exec spawns the handler per event; a blocked insert
-# rides the spool file to the shell's centered panel via the no-arg
-# `qs ipc call usbguard drain` (the 0.3.2 CLI traps, docs/operator/
-# hyprland.md). The QML files are explicitly linked here -- a link_
-# tree'd dir does not pick up files added after its own migration ran.
-link_file "$DOTFILES_HOME/.local/bin/usbguard-prompt" \
-  "$HOME/.local/bin/usbguard-prompt"
-link_file "$DOTFILES_HOME/.config/systemd/user/usbguard-prompt.service" \
-  "$HOME/.config/systemd/user/usbguard-prompt.service"
-link_file "$DOTFILES_HOME/.config/quickshell/Usbguard.qml" \
-  "$HOME/.config/quickshell/Usbguard.qml"
-link_file "$DOTFILES_HOME/.config/quickshell/UsbguardPrompt.qml" \
-  "$HOME/.config/quickshell/UsbguardPrompt.qml"
-enable_user_service "usbguard-prompt.service"
 
 ok "usbguard-gui"

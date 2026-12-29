@@ -17,10 +17,11 @@
 #            path is REMOVED (decisions never live in the
 #            notification daemon), and prompts fire only for
 #            UNDECIDED devices -- rule-governed replugs stay
-#            silent. The panel (000619) keeps the decision role
-#            and the pin keeps its v0.2.1 position until the popup
-#            ships and wins the live drive; then ONE audited pin
-#            move lands both.
+#            silent. The popup shipped and won the live drive
+#            (2026-12-28): the ONE audited pin move landed the same
+#            night (fork 9034aab, this project's own nine commits),
+#            and the pin discipline stands -- a future lag always
+#            means audit-then-move, never a blind bump.
 # Gate:     usbguard-fork-drift prints the mirror/upstream ok lines
 #            and names any pin lag (deliberate); a second run is
 #            identical.

@@ -30,11 +30,11 @@ silent, the 000619 noise doctrine now the fork's.
 
 ## Acceptance criteria
 
-- [ ] Given the fork carries the work, when a commit lands on
+- [x] Given the fork carries the work, when a commit lands on
       `opensnitch`, then it passes their `make verify` gate and the
       DCO sign-off, and the pin moves only after audit -- the
       v0.2.1 to popup-shipped range audited in ONE deliberate move.
-- [ ] Given an unauthorized insert, when no existing rule already
+- [x] Given an unauthorized insert, when no existing rule already
       decides the device, then the fork's OWN popup window is the
       decision surface: device details (name, vendor:product,
       serial, port, interfaces), Allow for this session / Allow
@@ -42,39 +42,60 @@ silent, the 000619 noise doctrine now the fork's.
       (a stray Enter never decides), inline confirmation of the
       operator's own decision -- nothing applied until answered, an
       ignored popup changes nothing.
-- [ ] Given a dismissed popup, when devices still wait, then the
+- [x] Given a dismissed popup, when devices still wait, then the
       tray menu offers a 'Decide pending (N)' line that summons
       the popup -- a path to the surface, never a substitute
       signal.
-- [ ] Given the live drive, when the popup is compared against the
+- [x] Given the live drive, when the popup is compared against the
       panel, then the comparison is fair on friction: the audited
       pin move also installs the project's convenience polkit rule
       for passwordless decisions by this user. The panel decides
       passwordless via wheel IPC; a popup that costs a password
       per decision loses before its design is judged. The
       tradeoff is the operator's accepted risk.
-- [ ] Given a device an existing rule already decides, when it
+- [x] Given a device an existing rule already decides, when it
       replugs, then NOTHING prompts -- the dock replug stays
       silent.
-- [ ] Given the notification decision path, when the popup ships,
+- [x] Given the notification decision path, when the popup ships,
       then it is REMOVED -- no notification buttons, no
       notify-inserted / notify-offer-permanent keys; the
       notification daemon is never a decision surface. (Plain
       informational notices, if any survive review, are not
       decisions.)
-- [ ] Given the safety architecture, when the popup asks, then it
+- [x] Given the safety architecture, when the popup asks, then it
       carries the inherited limits: HID-declaring devices meet the
       confirmation, a locked session holds the popup until unlock,
       the recycled-id guard applies to late answers, polkit as
       today.
-- [ ] Given the fork is driven daily, when the operator LIKES the
+- [x] Given the fork is driven daily, when the operator LIKES the
       popup (the live verdict, not the code's), then the QML
       panel's legs (000619) retire via a supersede migration -- the
       GUI owns decisions and management, no seam.
-- [ ] Given the work is done, when the fork is public and stable,
+- [x] Given the work is done, when the fork is public and stable,
       then the offer stands upstream as a courtesy, odds
       acknowledged low -- anything in it is theirs under MIT.
 
 Out of scope: nothing on this machine changes until the popup ships
 and wins the live drive -- the panel keeps the decision role, the
 installed binary keeps its 000620 pin.
+
+## Delivered (v1, 2026-12-28)
+
+The live drive passed twice: first end-to-end (decisions written,
+passwordless, the popup closing on its own), then the polished shape
+(device icon, spinner-then-check feedback, Not now, undecorated and
+floating by the windows.lua rule). The operator's verdict: "it
+basically works the way I would like it to" before the polish,
+"working great" after the final test.
+
+- fork: funkybooboo/USBGuardGUI opensnitch tip 9034aab (pushed);
+  nine commits, coverage 96.6%, all gates green
+- pin: sources/USBGuardGUI moved v0.2.1 -> 9034aab, the one audited
+  move this story promised
+- desktop: GUI resident via the autostart entry; the popup undecorated
+  and floating (windows.lua); the polkit passwordless rule installed by
+  hand from root/etc (the operator's OpenSnitch-parity directive, blast
+  radius argued on the record above)
+- panel: 000619 superseded -- the QML panel retired with its watcher
+  and handler; the GUI owns decisions and management, no seam
+- upstream: the offer stands courtesy-only, as written above

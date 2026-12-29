@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=USBGuardGUI
+Comment=Announce newly inserted USB devices
+Exec=usbguard-gui --background
+Icon=io.github.onyks_os.UsbguardGui
+NoDisplay=true
+X-GNOME-Autostart-enabled=true

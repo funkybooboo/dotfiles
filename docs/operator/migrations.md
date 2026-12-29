@@ -663,31 +663,49 @@ themselves were deleted -- git history owns them.
   RETIRED then RESTORED by 000620 (DEB-8): dd163ac first retired the
   legs for the GUI's own decision flow, the live comparison changed
   the operator's mind within the hour, and 000620's final shape
-  restores them verbatim from 4537c8f -- the panel owns decisions
-- `000620` usbguard-gui -- the onyks-os USBGuardGUI as the USB
-  boundary's MANAGER, on demand (fleet lockdown, DEB-8): built FROM
-  PINNED SOURCE, never a live upstream pull -- the git submodule
-  sources/USBGuardGUI at tag v0.2.1 (9cbfd215), audit-gated: the pin
-  moves only after commit audit, which is why setup.sh's 10b
-  auto-roll EXEMPTS it. First audit pass on record: zero process
-  spawns, zero network code, zero unsafe, no HTTP-client crate,
-  dev-only build.rs -- 161 transitive crates pinned by Cargo.lock,
-  individually unreviewed (the pin is the mitigation). `cargo
-  install --path . --locked` via mise cargo, the 000540 stamp-rebuild
-  pattern; icons + GSettings schema deploy from the pinned checkout.
-  The FINAL shape after driving both live: the quickshell panel owns
-  insert decisions (000619's legs restored verbatim; the GUI's
-  notify-inserted is off so nothing double-pops), and the GUI is a
-  window opened on demand from the launcher -- no tray daemon, no
-  autostart (the first shape's tray leg died on live comparison).
-  The system leg: usbguard-dbus enabled (the one new root daemon);
-  polkit stays at password-per-change DEFAULT, the project's
-  convenience rule deliberately NOT installed, hyprpolkitagent
-  answers the manager's prompts; the panel's own decisions ride the
-  wheel IPC as ever. Gate: --diagnose connected, the manager lists
-  devices and edits policy through the polkit prompt, and the Nano
-  full decision through the restored panel with the rule written
-  back.
+  restored them verbatim from 4537c8f -- one reversal, honestly
+  earned. RETIRED FOR GOOD 2026-12-28 (DEB-9): the fork's own popup
+  won the live drive, and the panel -- watcher, handler, QML pair,
+  the shell.qml wiring -- left the tree with the story; 000619's
+  superseded shape sweeps every machine's live legs and keeps only
+  the passive-notifier retirement (its sweep legs, top of the
+  body). The GUI owns decisions
+- `000620` usbguard-gui -- the USBGuardGUI fork as the USB
+  boundary's DECISION SURFACE (fleet lockdown, DEB-8 -> DEB-9 v1):
+  built FROM PINNED SOURCE, never a live upstream pull -- the git
+  submodule sources/USBGuardGUI, audit-gated: the pin moves only
+  after commit audit, which is why setup.sh's 10b auto-roll EXEMPTS
+  it. The v1 pin move (2026-12-28): v0.2.1 -> the fork's opensnitch
+  tip 9034aab, this project's own nine commits on a clean upstream
+  base, the ONE move the drift gate waited for. First audit pass on
+  record (v0.2.1): zero process spawns, zero network code, zero
+  unsafe, no HTTP-client crate, dev-only build.rs -- the fork's own
+  commits carried the same bar (coverage 96.6%, all gates green).
+  `cargo install --path . --locked` via mise cargo, the 000540
+  stamp-rebuild pattern; icons + GSettings schema deploy from the
+  pinned checkout (symbolic ink lightened for the dark bar).
+  The v1 shape: the fork's OWN popup owns insert decisions --
+  undecorated and floating (the windows.lua rule), three explicit
+  choices plus Not now, no preselected default, HID confirmation,
+  hold-until-unlock, prompts only for UNDECIDED devices (a
+  rule-governed replug is silent) -- and the fork REMOVED the
+  notification decision path outright, so there is no
+  notify-inserted key to turn off, ever again. The GUI is RESIDENT
+  via a tracked autostart entry, byte-identical to the app's own
+  (src/ui/autostart.rs), so the popup exists before the first
+  insert; the manager window stays on demand from the launcher.
+  The system leg: usbguard-dbus enabled (the one new root daemon).
+  Polkit: the fork ships a passwordless rule (root/etc/polkit-1/
+  rules.d/70-usbguard-gui.rules -- local active wheel, mutations
+  YES), the operator's explicit OpenSnitch-parity directive on the
+  DEB-9 record: the retired panel already decided passwordlessly
+  via wheel IPC, so the blast radius does not grow. Migrations
+  never run privileged -- the migration's note names the one
+  hand-install command; without it every decision costs a
+  hyprpolkitagent password. Gate (verified live twice): --diagnose
+  connected; an undecided insert presents the popup, a click closes
+  it; the Mokin full decision wrote the rules passwordless; a
+  rule-governed replug silent.
 - `000621` cve-gate -- the nightly CVE signal (fleet lockdown,
   DEB-10): arch-audit via pacman (official extra repo) maps the Arch
   security tracker's TRIAGED feed against pacman -Q -- the best
@@ -709,9 +727,10 @@ themselves were deleted -- git history owns them.
   work on the `opensnitch` branch, the pin audit-gated as 000620
   set it). ~/.local/bin/usbguard-fork-drift is the standing report
   before any pull: mirror, upstream-ahead (with the
-  both-sides-changed conflict-risk files), and pin lag (deliberate
-  until the popup ships and wins the live drive; then one audited
-  pin move lands both). The fork's direction is explicit in its
+  both-sides-changed conflict-risk files), and pin lag (the v1
+  move landed 2026-12-28 -- the pin IS the opensnitch tip 9034aab;
+  a future lag means audit-then-move, never a blind bump). The
+  fork's direction is explicit in its
   FORK.md: the popup becomes the ONLY insert decision surface, the
   notification decision path is removed, and prompts fire only for
   undecided devices -- the 000619 noise doctrine, now the fork's.
