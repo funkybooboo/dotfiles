@@ -1,4 +1,4 @@
-# 000616-nvim-rollforward.sh -- nvim's own roll-forward legs (plugins + mason registry)
+# 000616-nvim-rollforward.sh -- nvim's own roll-forward legs (plugins + treesitter parsers + mason registry)
 # Installs: --
 # Links:    ~/.config/nvim/lazy-lock.json, ~/.config/nvim/lazyvim.json
 # Removes:  the live link of lua/plugins/disable-news-alert.lua (the tracked
@@ -23,6 +23,17 @@
 #       mason's own design, their PR #1347). Output is STREAMED, not
 #       captured (the 000240 blind-wait lesson), both legs capped and
 #       non-fatal.
+# Note: PARSERS RIDE THE QUERIES. lazy sync moves nvim-treesitter's
+#       QUERIES; the compiled PARSER BINARIES are pinned per-revision
+#       in its parsers.lua and lazy never touches them, so a
+#       roll-forward leaves queries against a grammar the on-disk
+#       parser cannot produce. Observed live 2026-12-31: every noice
+#       cmdline render (: :w :q) died on "Impossible pattern
+#       (command_name)" after the 2026-12-28 run left 39/39 parsers
+#       at September revisions. install.update() is REVISION-FILTERED
+#       -- a no-op when current, so it rides every run -- and its
+#       Task:wait() makes the update synchronous in headless (the
+#       :TSUpdate command does NOT wait; +qa would race it).
 # Note: ERLANG-LS IS SAFE HERE: Lazy sync never touches mason's packages
 #       and MasonUpdate only refreshes the REGISTRY -- the 000615
 #       migration-owned build stands. The standing rule remains: never
@@ -78,6 +89,23 @@ if command -v nvim >/dev/null 2>&1; then
   else
     warn "lazy sync exited ${_sync_rc} (non-fatal; plugins stay at the current pins)"
     _add_warning "nvim roll-forward: lazy sync exited ${_sync_rc}; plugin pins not moved"
+  fi
+
+  # 2b. Treesitter parsers to nvim-treesitter's pinned revisions.
+  #     Lazy sync moved the queries; the parsers are compiled
+  #     binaries pinned per-revision and must follow or the two drift
+  #     apart (the noice cmdline breakage of 2026-12-31).
+  info "treesitter parser roll-forward (parsers to pinned revisions)"
+  timeout 600 nvim --headless '+Lazy! load nvim-treesitter' \
+    "+lua local i=require('nvim-treesitter.install') local ok,err=pcall(function() i.update({},{summary=true}):wait() end) if ok then print('TS_PARSERS_ROLLED') else print('TS_UPDATE_FAILED', err) vim.cmd('cquit 1') end" \
+    '+qa!' >"${_nvim_log}" 2>&1
+  _ts_rc=$?
+  tail -6 "${_nvim_log}" | sed 's/^/    /'
+  if [[ ${_ts_rc} -eq 0 ]]; then
+    ok "treesitter parsers rolled (revision-filtered, no-op when current)"
+  else
+    warn "parser roll-forward exited ${_ts_rc} (non-fatal; parsers stay as they are)"
+    _add_warning "nvim roll-forward: treesitter parser update exited ${_ts_rc}"
   fi
 
   # 3. Mason tool registry refresh. THE LAZY-LOAD BOUNDARY: mason is a
