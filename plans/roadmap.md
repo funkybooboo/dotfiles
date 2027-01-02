@@ -25,6 +25,15 @@ For how work flows from here:
 - **DEB-14's gate** -- the virt-manager interpreter pin is live;
   the story closes done when the operator clicks Virtual Machine
   Manager in the launcher and the window opens.
+- **DEB-17's gate** -- the Nano toolchain (000623) is written and
+  committed: arduino-cli + arduino-language-server from [extra],
+  the arduino:avr core, uucp membership, and the neovim leg
+  (plugins/arduino.lua, the binary the migration's). The story
+  closes done when the operator runs `./migrate.sh`, re-logs in
+  for uucp, and verifies live: `arduino-cli board list` sees the
+  Nano (after the USBGuard blessing), upload and monitor at
+  57600 work on a sketch, and the language server attaches in
+  nvim on a .ino buffer.
 
 ## Next
 

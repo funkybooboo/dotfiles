@@ -26,7 +26,7 @@ running Podman container images.
 
 ## Migrations
 
-184 migrations grouped by concern; every one is listed under its range below.
+185 migrations grouped by concern; every one is listed under its range below.
 `ls migrations/` for the raw list. The notes are the doc of record: a
 migration that is not listed here does not exist as far as the docs are
 concerned, and `tools/lint.sh` enforces exactly that (count, phantom
@@ -40,7 +40,7 @@ references, coverage).
 | `000300`-`000330` | Desktop, Hyprland, browsers, media |
 | `000400`-`000420` | System services |
 | `000500`-`000594` | Applications |
-| `000600`-`000622` | Roll-forward, self-healing, fleet lockdown, repo hooks, apps the tier ladder routes to nix |
+| `000600`-`000623` | Roll-forward, self-healing, fleet lockdown, repo hooks, apps the tier ladder routes to nix |
 
 `sudo` is a preflight prerequisite (not installed by a migration).
 
@@ -437,7 +437,7 @@ themselves were deleted -- git history owns them.
   the 3D plate RENDERS an imported model -- launching clean is not
   the gate, the nix era taught that
 
-### Roll-forward, self-healing, fleet lockdown, repo hooks, nix-tier apps (`000600`-`000622`)
+### Roll-forward, self-healing, fleet lockdown, repo hooks, nix-tier apps (`000600`-`000623`)
 
 - `000600` rollforward -- runtime roll-forward (runtimes + caches only):
   pacman system upgrade (the roll-forward policy home -- install_pacman only
@@ -719,6 +719,17 @@ themselves were deleted -- git history owns them.
   signal channel, not a boundary. Gate: the sec cves row, the
   armed timer, and a hand-run of the script printing counts and
   sending nothing when no CRITICAL is present
+- `000623` arduino-cli -- the Nano toolchain (the 8-bit computer's
+  real-hardware leg): arduino-cli + arduino-language-server from [extra]
+  (the IDE is AUR-only, policy-excluded; the CLI is the same engine the
+  IDE runs underneath; the LS is the neovim leg, its binary the
+  migration's, not mason's -- nvim/lua/plugins/arduino.lua consumes it),
+  the arduino:avr core (bundled avrdude + avr-gcc, so no extra packages),
+  and uucp group membership for serial-port access (the 000325 pattern).
+  arduino-fwuploader is deliberately absent (WINC/NINA companion WiFi
+  firmware; the classic Nano has no companion module). First plug-in
+  rides the USBGuard prompt (`usb` -> allow --permanent, the 000618
+  lesson); old-bootloader clones need cpu=atmega328old.
 - `000622` usbguard-fork -- the USBGuardGUI fork's drift gate
   (DEB-9): upstream declined the owned decision popup (#94,
   2026-12-25) and the operator disagreed -- the decision surface
